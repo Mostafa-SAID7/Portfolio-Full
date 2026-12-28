@@ -23,6 +23,17 @@
         aria-label="Search projects"
         class="input max-w-[220px] py-2.5"
       />
+      @if (localCoverCount() > 0) {
+        <button
+          type="button"
+          class="btn-secondary shrink-0"
+          data-testid="migrate-covers"
+          [disabled]="migratingCovers()"
+          (click)="migrateCovers()"
+        >
+          {{ migratingCovers() ? 'Moving covers…' : 'Move ' + countCovers(localCoverCount()) + ' to Cloudinary' }}
+        </button>
+      }
       <a routerLink="/projects/new" class="btn-primary shrink-0"><span class="text-lg leading-none">+</span> New</a>
     </div>
   </div>
