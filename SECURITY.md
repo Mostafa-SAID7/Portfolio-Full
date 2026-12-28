@@ -33,7 +33,7 @@ The application implements defense-in-depth security across all architectural la
 4. **Media & File Upload Safeguards**:
    - Extension allowlists (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`). SVGs are rejected to prevent stored XSS.
    - Content-type verification and magic-byte signature validation.
-   - ImageSharp decompression-bomb protection (capped pixel count and dimensions).
+   - Decompression-bomb protection (capped pixel count and dimensions).
 5. **Transport & HTTP Security Headers**:
    - Baseline HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`).
    - HSTS enabled in production environments.

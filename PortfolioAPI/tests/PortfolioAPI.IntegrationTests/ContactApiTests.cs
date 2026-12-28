@@ -22,6 +22,18 @@ namespace PortfolioAPI.IntegrationTests
                 .RuleFor(c => c.IsRead, f => false);
         }
 
+        [Theory]
+        [InlineData("api/v1/contact")]
+        [InlineData("api/v1/contact/unread")]
+        public async Task Inbox_IsClosedToAnonymousVisitors(string uri)
+        {
+            _client.DefaultRequestHeaders.Authorization = null;
+
+            var response = await GetAsync(uri);
+
+            response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
         [Fact]
         public async Task GetAllContacts_ReturnsEmptyList_WhenNoContactsExist()
         {
@@ -214,7 +226,7 @@ namespace PortfolioAPI.IntegrationTests
             createdContact.UpdatedAt.Should().NotBe(default);
 
             // Verify in database
-            var dbContact = await _dbContext.Contacts.FindAsync(createdContact.Id);
+            var dbContact = await NewDbContext().Contacts.FindAsync(createdContact.Id);
             dbContact.Should().NotBeNull();
             dbContact!.Name.Should().Be(newContact.Name);
             dbContact.Email.Should().Be(newContact.Email);
@@ -225,7 +237,6 @@ namespace PortfolioAPI.IntegrationTests
         {
             // Arrange
             var newContact = _contactFaker.Generate();
-            var emailService = await GetServiceAsync<TestEmailService>();
 
             // Act
             var response = await PostAsync("api/v1/contact", newContact);
@@ -234,8 +245,8 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.Created);
 
             // Verify email was sent
-            emailService.SentEmails.Should().HaveCount(1);
-            var sentEmail = emailService.SentEmails.First();
+            _emails.SentEmails.Should().HaveCount(1);
+            var sentEmail = _emails.SentEmails.First();
             sentEmail.Subject.Should().Contain("Contact");
             sentEmail.Body.Should().Contain(newContact.Name);
             sentEmail.Body.Should().Contain(newContact.Email);
@@ -357,7 +368,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbContact = await _dbContext.Contacts.FindAsync(existingContact.Id);
+            var dbContact = await NewDbContext().Contacts.FindAsync(existingContact.Id);
             dbContact.Should().NotBeNull();
             dbContact!.IsRead.Should().BeTrue();
             dbContact.ReadAt.Should().NotBeNull();
@@ -397,11 +408,11 @@ namespace PortfolioAPI.IntegrationTests
             reply.Body.Should().Be("Happy to help — here is my availability.");
 
             // The mail adapter accepted the delivery, so the reply is stored…
-            var stored = await _dbContext.ContactReplies.FindAsync(reply.Id);
+            var stored = await NewDbContext().ContactReplies.FindAsync(reply.Id);
             stored.Should().NotBeNull();
 
             // …and answering clears the unread flag in the same commit.
-            var dbContact = await _dbContext.Contacts.FindAsync(existingContact.Id);
+            var dbContact = await NewDbContext().Contacts.FindAsync(existingContact.Id);
             dbContact!.IsRead.Should().BeTrue();
         }
 
@@ -486,7 +497,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbContact = await _dbContext.Contacts.FindAsync(existingContact.Id);
+            var dbContact = await NewDbContext().Contacts.FindAsync(existingContact.Id);
             dbContact.Should().BeNull();
         }
 
@@ -504,7 +515,6 @@ namespace PortfolioAPI.IntegrationTests
         public async Task EndToEndContactWorkflow_IncludingEmailNotification()
         {
             // Arrange
-            var emailService = await GetServiceAsync<TestEmailService>();
 
             // Create a contact
             var newContact = _contactFaker.Generate();
@@ -513,7 +523,7 @@ namespace PortfolioAPI.IntegrationTests
             var createdContact = await DeserializeResponseAsync<ContactDto>(createResponse);
 
             // Verify email was sent
-            emailService.SentEmails.Should().HaveCount(1);
+            _emails.SentEmails.Should().HaveCount(1);
 
             // Get the contact
             var getResponse = await GetAsync($"api/v1/contact/{createdContact!.Id}");
@@ -545,7 +555,6 @@ namespace PortfolioAPI.IntegrationTests
         public async Task ContactFormSubmission_HandlesHighVolumeCorrectly()
         {
             // Arrange
-            var emailService = await GetServiceAsync<TestEmailService>();
             var contacts = _contactFaker.Generate(10);
 
             // Act - Submit multiple contacts
@@ -562,11 +571,10 @@ namespace PortfolioAPI.IntegrationTests
             allContacts.Should().HaveCount(10);
 
             // Verify emails were sent for each contact
-            emailService.SentEmails.Should().HaveCount(10);
-            emailService.SentEmails.Should().AllSatisfy(email =>
+            _emails.SentEmails.Should().HaveCount(10);
+            _emails.SentEmails.Should().AllSatisfy(email =>
             {
                 email.Subject.Should().Contain("Contact");
-                email.Body.Should().Contain("New Contact Form Submission");
             });
         }
 

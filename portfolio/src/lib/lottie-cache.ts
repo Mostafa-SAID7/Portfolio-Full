@@ -10,12 +10,17 @@
  * the same time produce exactly one network request.
  */
 
+import wasmUrl from "@lottiefiles/dotlottie-web/dotlottie-player.wasm?url";
+
 type PlayerModule = typeof import("@lottiefiles/dotlottie-react");
 
 let playerPromise: Promise<PlayerModule> | null = null;
 
-/** Self-hosted runtime: avoids a cross-origin DNS+TLS round trip to a CDN. */
-const WASM_URL = "/wasm/dotlottie-player.wasm";
+/*
+ * `wasmUrl` is self-hosted, which avoids a cross-origin DNS+TLS round trip to a
+ * CDN. It must come from the installed package: the player's JS and WASM only
+ * work together when both are the same version.
+ */
 
 let wasmPreloadInjected = false;
 
@@ -35,7 +40,7 @@ export function preloadLottieRuntime(): void {
     const link = document.createElement("link");
     link.rel = "preload";
     link.as = "fetch";
-    link.href = WASM_URL;
+    link.href = wasmUrl;
     link.crossOrigin = "anonymous";
     document.head.appendChild(link);
   } catch {
@@ -69,7 +74,7 @@ export function loadLottiePlayer(): Promise<PlayerModule> {
     // Start the heavy download right away — in parallel with the JS bundle.
     preloadLottieRuntime();
     playerPromise = import("@lottiefiles/dotlottie-react").then((mod) => {
-      mod.setWasmUrl(WASM_URL);
+      mod.setWasmUrl(wasmUrl);
       // Start fetching + compiling the ~1.2 MB WASM immediately, in parallel
       // with the React component mounting, so the first animation doesn't
       // wait for it sequentially (import → mount → fetch → compile → play).

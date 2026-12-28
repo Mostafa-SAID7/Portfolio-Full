@@ -2,9 +2,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.PixelFormats;
 using PortfolioAPI.Core.Interfaces;
 using PortfolioAPI.Infrastructure.Services;
 
@@ -39,7 +36,7 @@ namespace PortfolioAPI.UnitTests
 
             _request = new ImageUploadRequest
             {
-                Content = new MemoryStream(PngBytes()),
+                Content = new MemoryStream(TestImages.Png()),
                 FileName = "cover.png",
                 Slug = "Haxel Footwear",
                 AssetType = "cover"
@@ -72,14 +69,6 @@ namespace PortfolioAPI.UnitTests
                 new ImageValidator(configuration),
                 configuration,
                 _options);
-        }
-
-        private static byte[] PngBytes(int width = 4, int height = 4)
-        {
-            using var image = new Image<Rgba32>(width, height);
-            using var buffer = new MemoryStream();
-            image.Save(buffer, new PngEncoder());
-            return buffer.ToArray();
         }
 
         [Fact]
@@ -119,7 +108,7 @@ namespace PortfolioAPI.UnitTests
 
             await service.UploadImageAsync(new ImageUploadRequest
             {
-                Content = new MemoryStream(PngBytes()),
+                Content = new MemoryStream(TestImages.Png()),
                 FileName = "../../evil name.png",
                 Slug = "haxel/../secret",
                 AssetType = "cover"
@@ -224,7 +213,7 @@ namespace PortfolioAPI.UnitTests
             // A legacy LOCAL cover is cleaned up by the local provider's rules,
             // never by a Cloudinary delete request.
             await CreateService().ReplaceImageAsync(
-                new ImageUploadRequest { Content = new MemoryStream(PngBytes()), FileName = "cover.png", Slug = "haxel" },
+                new ImageUploadRequest { Content = new MemoryStream(TestImages.Png()), FileName = "cover.png", Slug = "haxel" },
                 new MediaReference("/api/files/haxel-footwear-1280.webp", null, MediaProvider.Local));
 
             _gateway.Verify(g => g.DeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);

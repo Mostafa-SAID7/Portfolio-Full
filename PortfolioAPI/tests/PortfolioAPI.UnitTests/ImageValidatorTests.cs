@@ -1,12 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Moq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.PixelFormats;
 using PortfolioAPI.Core.Interfaces;
 using PortfolioAPI.Infrastructure.Services;
 
@@ -30,38 +24,6 @@ namespace PortfolioAPI.UnitTests
             _validator = new ImageValidator(_configuration.Object);
         }
 
-        private static byte[] Png(int width = 4, int height = 4)
-        {
-            using var image = new Image<Rgba32>(width, height);
-            using var buffer = new MemoryStream();
-            image.Save(buffer, new PngEncoder());
-            return buffer.ToArray();
-        }
-
-        private static byte[] Jpeg(int width = 4, int height = 4)
-        {
-            using var image = new Image<Rgba32>(width, height);
-            using var buffer = new MemoryStream();
-            image.Save(buffer, new JpegEncoder());
-            return buffer.ToArray();
-        }
-
-        private static byte[] Webp(int width = 4, int height = 4)
-        {
-            using var image = new Image<Rgba32>(width, height);
-            using var buffer = new MemoryStream();
-            image.Save(buffer, new WebpEncoder());
-            return buffer.ToArray();
-        }
-
-        private static byte[] Gif(int width = 4, int height = 4)
-        {
-            using var image = new Image<Rgba32>(width, height);
-            using var buffer = new MemoryStream();
-            image.Save(buffer, new GifEncoder());
-            return buffer.ToArray();
-        }
-
         private Task<ValidatedImage> ValidateAsync(byte[] bytes, string name, string? contentType = null)
         {
             return _validator.ValidateAsync(new MemoryStream(bytes), name, contentType);
@@ -79,10 +41,10 @@ namespace PortfolioAPI.UnitTests
         {
             var bytes = extension switch
             {
-                ".png" => Png(),
-                ".jpg" or ".jpeg" => Jpeg(),
-                ".gif" => Gif(),
-                _ => Webp()
+                ".png" => TestImages.Png(),
+                ".jpg" or ".jpeg" => TestImages.Jpeg(),
+                ".gif" => TestImages.Gif(),
+                _ => TestImages.Webp()
             };
 
             var validated = await ValidateAsync(bytes, $"cover{extension}");
@@ -94,7 +56,7 @@ namespace PortfolioAPI.UnitTests
         [Fact]
         public async Task ValidateAsync_DerivesTheContentTypeFromTheMagicBytes()
         {
-            var result = await ValidateAsync(Png(), "cover.png", "image/png");
+            var result = await ValidateAsync(TestImages.Png(), "cover.png", "image/png");
             result.ContentType.Should().Be("image/png");
         }
 
@@ -114,7 +76,7 @@ namespace PortfolioAPI.UnitTests
         public async Task ValidateAsync_RejectsBytesThatDoNotMatchTheirExtension()
         {
             // A JPEG renamed to .png must not pass on the extension alone.
-            var act = () => ValidateAsync(Jpeg(), "cover.png");
+            var act = () => ValidateAsync(TestImages.Jpeg(), "cover.png");
 
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("The file content does not match its extension.");
@@ -123,7 +85,7 @@ namespace PortfolioAPI.UnitTests
         [Fact]
         public async Task ValidateAsync_RejectsAMismatchedDeclaredContentType()
         {
-            var act = () => ValidateAsync(Png(), "cover.png", "text/plain");
+            var act = () => ValidateAsync(TestImages.Png(), "cover.png", "text/plain");
 
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("Content type 'text/plain' does not match the '.png' extension.");
@@ -143,7 +105,7 @@ namespace PortfolioAPI.UnitTests
         {
             // Real PNG signature, truncated data — a header-only check would
             // happily accept this.
-            var bytes = Png().Take(20).ToArray();
+            var bytes = TestImages.Png().Take(20).ToArray();
 
             var act = () => ValidateAsync(bytes, "cover.png");
 
@@ -161,7 +123,7 @@ namespace PortfolioAPI.UnitTests
                 ["FileStorage:MaxImageWidth"] = "2"
             });
 
-            var act = () => validator.ValidateAsync(new MemoryStream(Png(4, 4)), "cover.png", null);
+            var act = () => validator.ValidateAsync(new MemoryStream(TestImages.Png(4, 4)), "cover.png", null);
 
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("Image width (4px) exceeds the maximum allowed width of 2px.");
@@ -175,7 +137,7 @@ namespace PortfolioAPI.UnitTests
                 ["FileStorage:MaxImageHeight"] = "2"
             });
 
-            var act = () => validator.ValidateAsync(new MemoryStream(Png(4, 4)), "cover.png", null);
+            var act = () => validator.ValidateAsync(new MemoryStream(TestImages.Png(4, 4)), "cover.png", null);
 
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("Image height (4px) exceeds the maximum allowed height of 2px.");
@@ -191,7 +153,7 @@ namespace PortfolioAPI.UnitTests
                 ["FileStorage:MaxImagePixels"] = "4"
             });
 
-            var act = () => validator.ValidateAsync(new MemoryStream(Png(4, 4)), "cover.png", null);
+            var act = () => validator.ValidateAsync(new MemoryStream(TestImages.Png(4, 4)), "cover.png", null);
 
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("Image dimensions (4x4) exceed the maximum allowed total of 4 pixels.");
@@ -203,15 +165,7 @@ namespace PortfolioAPI.UnitTests
             // An animated GIF declares 3 frames. Only the first is decoded —
             // so a tiny file carrying dozens of full-size frames can never
             // multiply the pixel budget on the server.
-            using var animated = new Image<Rgba32>(4, 4);
-            for (var frame = 0; frame < 2; frame++)
-            {
-                animated.Frames.CreateFrame();
-            }
-            using var buffer = new MemoryStream();
-            animated.Save(buffer, new GifEncoder());
-
-            var validated = await ValidateAsync(buffer.ToArray(), "animated.gif");
+            var validated = await ValidateAsync(TestImages.AnimatedGif(), "animated.gif");
 
             validated.Width.Should().Be(4);
             validated.Height.Should().Be(4);

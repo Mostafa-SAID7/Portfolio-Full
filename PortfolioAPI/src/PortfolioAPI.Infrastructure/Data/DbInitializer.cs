@@ -18,17 +18,8 @@ namespace PortfolioAPI.Infrastructure.Data
         {
             logger?.LogInformation("Starting database initialization and verification...");
 
-            // Check if the database has any tables at all (fresh DB vs existing).
-            // The COUNT column must be aliased (AS [Value]) — EF Core wraps this
-            // query in a subquery whose first column has to be named, so a bare
-            // COUNT(*) throws "No column name was specified" on every startup.
-            var tables = await context.Database
-                .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE'")
-                .SingleAsync();
-
-            logger?.LogInformation("Database connected successfully. Existing base tables: {TableCount}.", tables);
-
-            // Apply pending migrations first (idempotent: MigrateAsync is a no-op when DB is up to date).
+            // First, because this also creates the database when it does not exist
+            // yet: any query before it would fail on a new server.
             logger?.LogInformation("Applying pending database migrations (MigrateAsync)...");
             await context.Database.MigrateAsync();
             logger?.LogInformation("Database migrations verified and applied.");

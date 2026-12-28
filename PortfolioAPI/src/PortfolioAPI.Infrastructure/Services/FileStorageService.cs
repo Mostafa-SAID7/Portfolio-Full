@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using PortfolioAPI.Core.Interfaces;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace PortfolioAPI.Infrastructure.Services
 {
@@ -118,7 +116,7 @@ namespace PortfolioAPI.Infrastructure.Services
             var validated = await _validator.ValidateAsync(request.Content, request.FileName, null, cancellationToken);
 
             var safeSlug = SanitizeSegment(request.Slug, FallbackSlug);
-            using var image = Image.Load(validated.Content);
+            using var image = DecodeValidated(validated.Content);
 
             var (fileName640, fileName1280) = GetUniqueResponsiveFileNames(safeSlug);
             var bytes640 = await WriteVariantAsync(image, fileName640, 640, cancellationToken);
@@ -245,7 +243,7 @@ namespace PortfolioAPI.Infrastructure.Services
             if (!string.IsNullOrWhiteSpace(oldImageUrl))
                 LocalUploadFiles.TryDeleteStoredImage(oldImageUrl, _storagePath);
 
-            using var image = Image.Load(validated.Content);
+            using var image = DecodeValidated(validated.Content);
 
             var (fileName640, fileName1280) = GetUniqueResponsiveFileNames(SanitizeSegment(projectSlug, FallbackSlug));
             await WriteVariantAsync(image, fileName640, 640);
@@ -335,26 +333,18 @@ namespace PortfolioAPI.Infrastructure.Services
         /// source is only resized when it is actually wider than the target, so
         /// a small upload is never upscaled.
         /// </summary>
-        private async Task<long> WriteVariantAsync(Image source, string fileName, int size, CancellationToken cancellationToken = default)
+        private async Task<long> WriteVariantAsync(SKBitmap source, string fileName, int size, CancellationToken cancellationToken = default)
         {
-            var filePath = Path.Combine(_storagePath, fileName);
-
-            using var output = new MemoryStream();
-            using (var resized = source.Clone(x =>
-            {
-                if (source.Width > size)
-                {
-                    var scale = (double)size / source.Width;
-                    x.Resize(size, (int)Math.Round(source.Height * scale));
-                }
-            }))
-            {
-                await resized.SaveAsync(output, new WebpEncoder { Quality = 80 }, cancellationToken);
-            }
-
-            var bytes = output.ToArray();
-            await File.WriteAllBytesAsync(filePath, bytes, cancellationToken);
+            var bytes = ImageCodec.EncodeWebp(source, size, quality: 80);
+            await File.WriteAllBytesAsync(Path.Combine(_storagePath, fileName), bytes, cancellationToken);
             return bytes.LongLength;
+        }
+
+        private static SKBitmap DecodeValidated(byte[] bytes)
+        {
+            using var codec = ImageCodec.Open(bytes)
+                ?? throw new InvalidOperationException("The uploaded image is corrupted or is not a supported image.");
+            return ImageCodec.Decode(codec);
         }
 
         /// <summary>

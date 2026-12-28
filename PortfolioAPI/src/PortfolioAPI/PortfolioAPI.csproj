@@ -15,6 +15,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Not used directly: lifts the version JwtBearer brings in past GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
@@ -35,5 +37,16 @@
     <ContainerEnvironmentVariable Include="FileStorage__Path" Value="/home/app/App_Data/uploads" />
     <ContainerEnvironmentVariable Include="Logging__File__Path" Value="/home/app/App_Data/logs" />
   </ItemGroup>
+
+  <!-- SkiaSharp brings native files and debug symbols for every platform, several
+       hundred MB. Publish only what the hosts use: IIS and the Linux container. -->
+  <Target Name="TrimSkiaSharpNativeFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_SkiaNative Include="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'libSkiaSharp'" />
+      <_SkiaNativeKept Include="@(_SkiaNative)" Condition="'%(Extension)' != '.pdb' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '^(runtimes[\/](win-x64|win-x86|linux-x64|linux-arm64)[\/].*|libSkiaSharp\.(dll|so))$'))" />
+      <ResolvedFileToPublish Remove="@(_SkiaNative)" />
+      <ResolvedFileToPublish Include="@(_SkiaNativeKept)" />
+    </ItemGroup>
+  </Target>
 
 </Project>
