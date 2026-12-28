@@ -25,9 +25,13 @@ export class LogsService {
     return this.http.get<LogEntriesResponse>('/api/v1/logs/entries', { params });
   }
 
-  getDownloadUrl(fileName?: string): string {
-    const fileParam = fileName ? `?fileName=${encodeURIComponent(fileName)}` : '';
-    return `/api/v1/logs/download${fileParam}`;
+  /**
+   * Goes through HttpClient on purpose: the endpoint needs the admin token, and
+   * a plain browser navigation to the URL cannot send it.
+   */
+  downloadLog(fileName?: string): Observable<Blob> {
+    const params = fileName ? new HttpParams().set('fileName', fileName) : undefined;
+    return this.http.get('/api/v1/logs/download', { params, responseType: 'blob' });
   }
 }
 
