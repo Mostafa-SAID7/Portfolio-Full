@@ -12,16 +12,19 @@ namespace PortfolioAPI.Configuration
     {
         public static IServiceCollection AddAdminAuthentication(
             this IServiceCollection services,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IWebHostEnvironment environment)
         {
             // --- Admin authentication (issues #1 / #6 / #7 / #12) -----------------
             // JWT bearer guards every admin MUTATING endpoint ([Authorize]);
             // /api/public/* and admin read endpoints stay anonymous. Sign in via
             // POST /api/auth/login with Auth:Username / Auth:Password (empty =
             // login fails closed with 503). The signing key resolves inside
-            // TokenService (Auth:SigningKey or an ephemeral per-process key —
-            // no secret ships in any config).
-            var tokenService = new TokenService(configuration);
+            // TokenService (Auth:SigningKey, or a key generated once and kept in
+            // App_Data/keys, which deploys never touch — no secret ships in any config).
+            var tokenService = new TokenService(
+                configuration,
+                Path.Combine(environment.ContentRootPath, "App_Data", "keys", "jwt-signing.key"));
             services.AddSingleton<ITokenService>(tokenService);
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

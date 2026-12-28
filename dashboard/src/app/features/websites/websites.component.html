@@ -103,11 +103,14 @@
     </div>
   }
 
-  @if (websiteService.loading()) {
+  @if (websiteService.error() && websites().length > 0) {
+    <app-error-state [compact]="true" title="Could not refresh the websites" (retry)="load()" />
+  }
+  @if (websiteService.loading() && websites().length === 0) {
     <div class="card flex min-h-[200px] items-center justify-center">
       <div class="spinner" role="status" aria-label="Loading websites"></div>
     </div>
-  } @else if (websiteService.error()) {
+  } @else if (websiteService.error() && websites().length === 0) {
     <app-error-state title="Failed to load websites" [error]="websiteService.error()" retryLabel="Retry loading" (retry)="load()" />
   } @else if (websites().length === 0) {
     <app-empty-state icon="box" title="No websites yet" description="Add the first website, then assign projects to it." actionLabel="New website" (action)="openCreate()" />

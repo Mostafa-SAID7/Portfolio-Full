@@ -1,8 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgForm } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { Subject, of, tap, throwError } from 'rxjs';
 import { Category } from '../../core/models/category.model';
 import { Credential } from '../../core/models/credential.model';
@@ -436,5 +438,30 @@ describe('ContentComponent', () => {
     fixture.destroy();
     expect(pending.observed).toBeFalse();
     expect(component.skillsBusy()).toBeFalse();
+  });
+});
+
+describe('ContentComponent while it refreshes', () => {
+  it('keeps the list usable, and an older answer does not undo a change', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ContentComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const service = TestBed.inject(SkillService);
+    service.loadSkills().subscribe();
+    http.expectOne(request => request.url.endsWith('/Skills')).flush([skill]);
+
+    const fixture = TestBed.createComponent(ContentComponent);
+    fixture.componentInstance.selectTab('skills');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Angular');
+
+    const refresh = http.expectOne(request => request.method === 'GET' && request.url.endsWith('/Skills'));
+    fixture.componentInstance.toggleSkill(skill);
+    http.expectOne(request => request.method === 'PUT').flush(null);
+
+    expect(refresh.cancelled).toBeTrue();
+    expect(service.skills()[0].isActive).toBeTrue();
   });
 });

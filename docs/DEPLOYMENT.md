@@ -159,7 +159,7 @@ adjust `--base-href`/`baseHref` accordingly.
 | MonsterASP (optional) | `ConnectionStrings__DefaultConnection` | SQL Server connection string |
 | MonsterASP (optional) | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | MonsterASP (optional) | `Auth__Username` / `Auth__Password` | admin login credentials (required for dashboard sign-in — unset/empty = `POST /api/v1/auth/login` returns 503) |
-| MonsterASP (optional) | `Auth__SigningKey` | JWT signing key (optional — an ephemeral per-process key is generated when unset, so tokens don't survive restarts) |
+| MonsterASP (optional) | `Auth__SigningKey` | JWT signing key, 32 bytes or more (optional — when unset, one is generated once and kept in `App_Data/keys/jwt-signing.key` on the server, so sign-ins survive restarts; changing `Auth__Password` or deleting the file signs everyone out) |
 | MonsterASP (optional) | `Cors__AllowedOrigins` | browser origins for direct API calls (comma-separated, `*` wildcard allowed like `https://*.vercel.app`) |
 | MonsterASP (optional) | `Swagger__Enabled` | Swagger UI toggle (default on) |
 

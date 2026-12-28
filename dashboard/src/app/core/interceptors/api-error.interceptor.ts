@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { TimeoutError, catchError, throwError, timeout } from 'rxjs';
+import { Observable, TimeoutError, catchError, defer, finalize, retry, throwError, timeout, timer } from 'rxjs';
+import { ApiWaitService } from '../services/api-wait.service';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../../shared/toast.component';
 
@@ -45,17 +46,53 @@ export function normalizeApiError(error: HttpErrorResponse): ApiError {
   return { message, errors };
 }
 
+/** How long a request may take before the shell says that the server is slow. */
+const SLOW_AFTER_MS = 5_000;
+const READ_TIMEOUT_MS = 30_000;
+/** A write is sent once, so it waits out an API restart instead of being repeated. */
+const WRITE_TIMEOUT_MS = 90_000;
+const UPLOAD_TIMEOUT_MS = 180_000;
+/** How long reads keep trying: an API restart takes about a minute. */
+const READ_RETRY_WINDOW_MS = 65_000;
+
+/**
+ * Whether the API never handled the request: no connection, no answer in time,
+ * or an error page from the host in front of it while the app restarts. An
+ * error the API wrote itself carries a JSON message and is final.
+ */
+function isApiAway(err: unknown): boolean {
+  if (err instanceof TimeoutError) return true;
+  if (!(err instanceof HttpErrorResponse)) return false;
+  if (err.status === 0) return true;
+  const answeredByApi = isRecord(err.error) && typeof err.error['message'] === 'string';
+  return [502, 503, 504].includes(err.status) && !answeredByApi;
+}
+
 export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const toast = inject(ToastService);
+  const apiWait = inject(ApiWaitService);
 
-  // Guard every request against an indefinite hang (e.g. a cold/slow backend or
-  // a dropped connection). 30 s tolerates MonsterASP cold starts while still
-  // failing fast instead of spinning forever. TimeoutError is normalised into
-  // an HttpErrorResponse so downstream services see a uniform shape.
-  return next(req).pipe(
-    // Uploads and the cover migration move files, so they get longer.
-    timeout(/\/(upload|admin\/media)\//.test(req.url) ? 180_000 : 30_000),
+  const startedAt = Date.now();
+  const isRead = req.method === 'GET';
+  // Uploads and the cover migration move files, so they get longer.
+  const limit = /\/(upload|admin\/media)\//.test(req.url) ? UPLOAD_TIMEOUT_MS
+    : isRead ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS;
+
+  // The API's host restarts the app now and then, and for about a minute
+  // requests hang or fail. Reads wait that out: a request that hangs is dropped
+  // after 30 s and sent again. Every request still ends, so nothing spins
+  // forever. TimeoutError is normalised into an HttpErrorResponse so downstream
+  // services see a uniform shape.
+  return trackSlowness(apiWait, next(req).pipe(
+    timeout(limit),
+    retry({
+      delay: (err: unknown, attempt) =>
+        isRead && isApiAway(err) && Date.now() - startedAt < READ_RETRY_WINDOW_MS
+          ? timer(Math.min(attempt * 2_000, 8_000))
+          : throwError(() => err)
+    })
+  )).pipe(
     catchError((err: unknown) => {
       if (err instanceof TimeoutError) {
         const timeoutError = new HttpErrorResponse({
@@ -85,3 +122,15 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
     })
   );
 };
+
+/** Tells the shell while a request has been unanswered for a while. */
+function trackSlowness<T>(apiWait: ApiWaitService, request: Observable<T>): Observable<T> {
+  return defer(() => {
+    let settle: (() => void) | undefined;
+    const slow = setTimeout(() => settle = apiWait.start(), SLOW_AFTER_MS);
+    return request.pipe(finalize(() => {
+      clearTimeout(slow);
+      settle?.();
+    }));
+  });
+}

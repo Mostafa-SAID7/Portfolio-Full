@@ -1,10 +1,19 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, defer, finalize, retry, tap, throwError, timeout, timer, TimeoutError } from 'rxjs';
+import { Observable, catchError, defer, finalize, tap, throwError } from 'rxjs';
 import { AnalyticsReport } from '../models/analytics.model';
 import { API_URL } from '../api.config';
 
 const ENDPOINT = `${API_URL}/Analytics`;
+
+/**
+ * The API counts days in UTC and rejects a later one. East of Greenwich the
+ * local day starts first, so just after midnight "today" is still tomorrow there.
+ */
+function notAfterToday(day: string): string {
+  const today = new Date().toISOString().slice(0, 10);
+  return day > today ? today : day;
+}
 
 /**
  * GA4 reports for the private dashboard.
@@ -48,26 +57,12 @@ export class AnalyticsService {
       this.loadingSignal.set(true);
       this.errorSignal.set(null);
       this.notConfiguredSignal.set(false);
-      return this.http.get<AnalyticsReport>(`${ENDPOINT}/report`, { params: { start, end } }).pipe(
-        timeout(30000),
-        // Retry only failures that can pass on their own, not a rejected request.
-        retry({
-          count: 1,
-          delay: (err: unknown) =>
-            err instanceof HttpErrorResponse && [0, 502, 503, 504].includes(err.status)
-              ? timer(2000)
-              : throwError(() => err)
-        }),
+      return this.http.get<AnalyticsReport>(`${ENDPOINT}/report`, { params: { start: notAfterToday(start), end: notAfterToday(end) } }).pipe(
         tap(report => {
           this.reportSignal.set(report);
           this.notConfiguredSignal.set(report.notConfigured ?? false);
         }),
         catchError((err: unknown) => {
-          if (err instanceof TimeoutError) {
-            const message = 'Analytics request timed out after 30 seconds. The server may be cold-starting; try again in a moment.';
-            this.errorSignal.set(message);
-            return throwError(() => new Error(message));
-          }
           const body: unknown = err instanceof HttpErrorResponse ? err.error : err;
           const message = typeof body === 'object' && body !== null && 'message' in body
             ? String((body as { message: unknown }).message)
