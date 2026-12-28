@@ -58,7 +58,7 @@ jobs:
 
       # After the title, so a path label the title step removed comes back.
       - name: Label by changed paths
-        uses: actions/labeler@v6
+        uses: actions/labeler@v7
 
   issue:
     name: Label issue
