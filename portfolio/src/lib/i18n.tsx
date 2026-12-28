@@ -93,6 +93,17 @@ const t: Dict = {
 
   "project.notFound.title": { en: "Project Not Found", ar: "المشروع غير موجود" },
   "project.notFound.back": { en: "Back to Projects", ar: "العودة للمشاريع" },
+  "project.notFound.suggestions": {
+    en: "These projects are live right now:",
+    ar: "المشاريع المتاحة حاليًا:",
+  },
+  "consent.label": { en: "Analytics", ar: "الإحصائيات" },
+  "consent.question": {
+    en: "May I collect anonymous usage statistics (no personal data) to see which parts of this portfolio are useful?",
+    ar: "هل تسمح لي بجمع إحصائيات استخدام مجهولة (بدون أي بيانات شخصية) لمعرفة الأجزاء المفيدة في الموقع؟",
+  },
+  "consent.allow": { en: "Allow", ar: "أسمح" },
+  "consent.deny": { en: "No thanks", ar: "لا، شكرًا" },
 
   "error.boundary.eyebrow": { en: "Application Exception", ar: "استثناء في التطبيق" },
   "error.boundary.title": { en: "Something went wrong", ar: "حدث خطأ غير متوقع" },
@@ -321,6 +332,7 @@ const t: Dict = {
     ar: "الأدوار والمسؤوليات والنتائج الهندسية القابلة للقياس عبر أنظمة الأسواق الرقمية للمؤسسات.",
   },
 
+  "skills.preview.cta": { en: "Explore the full stack", ar: "استكشف كل المهارات" },
   "skills.title": { en: "Skills & Stack", ar: "المهارات والتقنيات" },
   "skills.page.eyebrow": { en: "TECHNICAL COMPETENCIES", ar: "الكفاءات التقنية" },
   "skills.page.desc": {
@@ -545,6 +557,8 @@ export function I18nProvider({
     try {
       const urlLang = asLang(new URLSearchParams(window.location.search).get("lang"));
       if (urlLang) {
+        // Browser-only state (URL, storage), applied once after hydration.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLang(urlLang);
         return;
       }

@@ -13,9 +13,8 @@
  */
 
 /** The GA4 Measurement ID, e.g. "G-XXXXXXXXXX". Empty = GA4 direct disabled. */
-export const GA_MEASUREMENT_ID = (
-  import.meta.env["VITE_GA_MEASUREMENT_ID"] as string | undefined
-)?.trim() ?? "";
+export const GA_MEASUREMENT_ID =
+  (import.meta.env["VITE_GA_MEASUREMENT_ID"] as string | undefined)?.trim() ?? "";
 
 /**
  * The Google Tag Manager container ID, e.g. "GTM-XXXXXXX". Empty = GTM disabled.
@@ -23,9 +22,8 @@ export const GA_MEASUREMENT_ID = (
  * GTM owns the dataLayer and can load GA4 (and other tags) itself, which avoids
  * double-counting the same event twice.
  */
-export const GTM_CONTAINER_ID = (
-  import.meta.env["VITE_GTM_CONTAINER_ID"] as string | undefined
-)?.trim() ?? "";
+export const GTM_CONTAINER_ID =
+  (import.meta.env["VITE_GTM_CONTAINER_ID"] as string | undefined)?.trim() ?? "";
 
 /** Every event the site reports. One place, so the names never drift. */
 export const ANALYTICS_EVENTS = {
@@ -55,7 +53,8 @@ export type AnalyticsParams = Record<string, string | number | boolean | undefin
 
 /** Where the visitor's choice is remembered. */
 const CONSENT_KEY = "portfolio_analytics_consent";
-export type AnalyticsConsent = "granted" | "denied";
+/** "unset": the visitor has not answered yet, so the question is still open. */
+export type AnalyticsConsent = "granted" | "denied" | "unset";
 
 type GtagWindow = Window & {
   gtag?: (...args: unknown[]) => void;
@@ -63,14 +62,14 @@ type GtagWindow = Window & {
 };
 
 let initialized = false;
-let consent: AnalyticsConsent = "denied";
+let consent: AnalyticsConsent = "unset";
 
 function readConsent(): AnalyticsConsent {
   try {
     const stored = localStorage.getItem(CONSENT_KEY);
-    return stored === "granted" ? "granted" : "denied";
+    return stored === "granted" || stored === "denied" ? stored : "unset";
   } catch {
-    return "denied";
+    return "unset";
   }
 }
 
@@ -79,23 +78,15 @@ export function analyticsConsent(): AnalyticsConsent {
   return consent;
 }
 
-/**
- * Record the visitor's choice. Only "granted" starts GA4; "denied" stops it
- * and removes the class that keeps the script out of the page.
- */
-export function setAnalyticsConsent(next: AnalyticsConsent): void {
+/** Record the visitor's choice. Only "granted" starts GA4; "denied" stops reporting. */
+export function setAnalyticsConsent(next: Exclude<AnalyticsConsent, "unset">): void {
   consent = next;
   try {
     localStorage.setItem(CONSENT_KEY, next);
   } catch {
     /* storage blocked – the choice lasts for this page view only */
   }
-  if (next === "granted") {
-    initAnalytics();
-  } else {
-    // Withdraw consent: forget the visitor for the rest of the session.
-    consent = "denied";
-  }
+  if (next === "granted") initAnalytics();
 }
 
 /** Is any analytics collection configured (direct GA4 or GTM)? */
@@ -118,7 +109,7 @@ export function gtmConfigured(): boolean {
  */
 export function initGtm(): void {
   if (typeof window === "undefined") return;
-  if (!gtmConfigured()) return;
+  if (!gtmConfigured() || consent !== "granted") return;
   const w = window as GtagWindow & { __gtm_loaded?: boolean };
   if (w.__gtm_loaded) return;
   w.__gtm_loaded = true;
@@ -155,8 +146,10 @@ export function initAnalytics(): void {
   const w = window as GtagWindow;
   w.dataLayer = w.dataLayer || [];
   if (typeof w.gtag !== "function") {
-    w.gtag = function gtagShim(...args: unknown[]) {
-      (w.dataLayer as unknown[]).push(args);
+    // gtag.js only processes `Arguments` objects; a plain array is ignored.
+    w.gtag = function gtagShim() {
+      // eslint-disable-next-line prefer-rest-params
+      (w.dataLayer as unknown[]).push(arguments);
     };
   }
 
@@ -219,13 +212,13 @@ export function trackPageView(path: string, title?: string): void {
         event: ANALYTICS_EVENTS.pageView,
         page_path: path,
         page_location: `${window.location.origin}${path}`,
-        ...(title ? { page_title: title } : {})
+        ...(title ? { page_title: title } : {}),
       });
     } else if (typeof w.gtag === "function") {
       w.gtag("event", ANALYTICS_EVENTS.pageView, {
         page_path: path,
         page_location: `${window.location.origin}${path}`,
-        ...(title ? { page_title: title } : {})
+        ...(title ? { page_title: title } : {}),
       });
     }
   } catch {

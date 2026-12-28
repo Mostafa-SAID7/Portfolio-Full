@@ -23,6 +23,7 @@ export function SkillsPreview() {
             <Reveal key={group.title} delay={i * 0.08}>
               <SkillCard
                 title={group.title}
+                titleAr={group.titleAr}
                 skills={group.skills}
                 compact
                 maxSkills={5}
@@ -31,11 +32,10 @@ export function SkillsPreview() {
           ))}
         </div>
 
-
         <Reveal delay={0.3}>
           <div className="mt-10 flex justify-center">
             <Link to="/skills" className="group btn-accent-outline">
-              Explore the full stack
+              {tr("skills.preview.cta")}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
             </Link>
           </div>

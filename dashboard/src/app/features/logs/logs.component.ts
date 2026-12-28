@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { LogsService } from '../../core/services/logs.service';
 import { LogFileInfo, LogInfoResponse, ParsedLogEntry } from '../../core/models/logs.model';
 import { SelectFieldComponent, SelectOptionValue } from '../../shared/select-field.component';
@@ -71,6 +72,7 @@ export class LogsComponent implements OnInit, OnDestroy {
     }));
   });
 
+  private entriesSubscription?: Subscription;
   private refreshTimer: any = null;
   private searchDebounce: any = null;
 
@@ -80,6 +82,7 @@ export class LogsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopAutoRefresh();
+    this.entriesSubscription?.unsubscribe();
     if (this.searchDebounce) clearTimeout(this.searchDebounce);
   }
 
@@ -104,14 +107,17 @@ export class LogsComponent implements OnInit, OnDestroy {
   }
 
   fetchEntries(): void {
+    // Only the latest filter matters: a slow older answer must not replace it.
+    this.entriesSubscription?.unsubscribe();
     this.loading.set(true);
-    this.logsService.getLogEntries(
+    this.entriesSubscription = this.logsService.getLogEntries(
       this.selectedFile,
       this.selectedLevel,
       this.searchQuery,
       parseInt(this.selectedLimit, 10) || 250
     ).subscribe({
       next: (res) => {
+        this.error.set(null);
         this.entries.set(res.entries || []);
         this.totalEntries.set(res.totalEntries || 0);
         this.filteredEntries.set(res.filteredEntries || 0);
@@ -155,6 +161,8 @@ export class LogsComponent implements OnInit, OnDestroy {
     const intervalMs = parseInt(this.autoRefreshRate, 10) || 0;
     if (intervalMs > 0) {
       this.refreshTimer = setInterval(() => {
+        // Let a slow answer arrive instead of cancelling it on every tick.
+        if (this.entriesSubscription && !this.entriesSubscription.closed) return;
         this.fetchEntries();
       }, intervalMs);
     }
@@ -177,8 +185,19 @@ export class LogsComponent implements OnInit, OnDestroy {
   }
 
   downloadLog(): void {
-    const url = this.logsService.getDownloadUrl(this.selectedFile);
-    window.open(url, '_blank');
+    const fileName = this.selectedFile;
+    this.logsService.downloadLog(fileName).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName || 'portfolio.log';
+        link.click();
+        // Revoking in the same task can cancel the download in some browsers.
+        setTimeout(() => URL.revokeObjectURL(url));
+      },
+      error: err => this.error.set(err.message || 'Failed to download the log file.')
+    });
   }
 
   getLevelClass(level: string): string {

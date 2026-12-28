@@ -33,6 +33,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes("lucide-react")) return "icons";
           if (id.includes("framer-motion")) return "motion";
+          return undefined;
         },
       },
     },

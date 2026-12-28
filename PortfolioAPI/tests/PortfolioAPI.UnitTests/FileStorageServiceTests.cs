@@ -1,7 +1,9 @@
 using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
+using PortfolioAPI.Core.Interfaces;
 using PortfolioAPI.Infrastructure.Services;
+using SkiaSharp;
 using Xunit;
 
 namespace PortfolioAPI.UnitTests
@@ -41,6 +43,58 @@ namespace PortfolioAPI.UnitTests
         /// <summary>A minimal WebP signature fixture (the storage layer validates format headers).</summary>
         private static byte[] WebpBytes() =>
             new byte[] { (byte)'R', (byte)'I', (byte)'F', (byte)'F', 0, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P', 1, 2, 3, 4 };
+
+        private async Task<SKBitmap> UploadAndReadAsync(byte[] bytes, string fileName, int variant)
+        {
+            var stored = await _service.UploadImageAsync(new ImageUploadRequest
+            {
+                Content = new MemoryStream(bytes), FileName = fileName, Slug = "cover", AssetType = "cover"
+            });
+            var url = variant == 640 ? stored.Url640 : stored.Url1280;
+            return SKBitmap.Decode(Path.Combine(_uploadRoot, Path.GetFileName(url)!));
+        }
+
+        [Theory]
+        [InlineData(640, 640, 320)]
+        [InlineData(1280, 1280, 640)]
+        public async Task UploadImageAsync_ScalesALargeCoverDown_KeepingItsProportions(int variant, int width, int height)
+        {
+            using var image = await UploadAndReadAsync(TestImages.Png(2000, 1000), "cover.png", variant);
+
+            (image.Width, image.Height).Should().Be((width, height));
+        }
+
+        [Fact]
+        public async Task UploadImageAsync_NeverScalesASmallCoverUp()
+        {
+            using var image = await UploadAndReadAsync(TestImages.Png(300, 200), "cover.png", 1280);
+
+            (image.Width, image.Height).Should().Be((300, 200));
+        }
+
+        [Fact]
+        public async Task UploadImageAsync_KeepsTransparency()
+        {
+            using var clear = new SKBitmap(10, 10);
+            clear.Erase(SKColors.Transparent);
+            using var png = clear.Encode(SKEncodedImageFormat.Png, 100);
+
+            using var image = await UploadAndReadAsync(png.ToArray(), "logo.png", 640);
+
+            image.GetPixel(5, 5).Alpha.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task UploadImageAsync_StoresAPhonePhotoUpright()
+        {
+            using var image = await UploadAndReadAsync(TestImages.SidewaysJpeg(), "photo.jpg", 640);
+
+            (image.Width, image.Height).Should().Be((16, 32));
+            var top = image.GetPixel(8, 4);
+            var bottom = image.GetPixel(8, 28);
+            top.Red.Should().BeGreaterThan(200, "red is on top once the photo is upright");
+            bottom.Blue.Should().BeGreaterThan(200);
+        }
 
         [Fact]
         public async Task SaveImageAsync_WritesTheFileToDisk_AndReturnsARelativeUrl()

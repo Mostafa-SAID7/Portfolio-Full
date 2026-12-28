@@ -48,7 +48,16 @@ namespace PortfolioAPI.Controllers
             }
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var (startDate, endDate) = ResolveRange(start, end, today);
+
+            DateOnly startDate, endDate;
+            try
+            {
+                (startDate, endDate) = ResolveRange(start, end, today);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
 
             try
             {

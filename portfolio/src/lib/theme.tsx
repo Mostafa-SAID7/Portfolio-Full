@@ -76,6 +76,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = readStoredTheme();
     explicitRef.current = stored !== null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only state, read once after hydration
     setThemeState(stored ?? readAppliedTheme());
     setHydrated(true);
   }, []);

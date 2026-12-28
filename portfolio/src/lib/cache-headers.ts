@@ -11,7 +11,7 @@
  *  - any response carrying `Set-Cookie`: `private, no-store` — a shared cache
  *    must never hand one visitor's cookie to another.
  *  - `/assets/*`, `/_build/*`: content-hashed by Vite → immutable for a year.
- *  - static media by path (lottie/wasm/images/projects/api/fonts/icons) and
+ *  - static media by path (lottie/images/projects/api/fonts/icons) and
  *    by content type (image/font/video/audio/wasm): 1 day + a *bounded* SWR
  *    window, since the filenames are stable but the files can be replaced on
  *    a deploy — an unbounded SWR would let a year-old file be served.
@@ -44,7 +44,7 @@ const HASHED_PREFIXES = ["/assets/", "/_build/", "/_serverFn/assets/"];
  * (the legacy unversioned aliases were removed — issue #128) and are
  * excluded from the media cache rules below.
  */
-const MEDIA_PREFIXES = ["/lottie/", "/wasm/", "/images/", "/projects/", "/api/", "/fonts/"];
+const MEDIA_PREFIXES = ["/lottie/", "/images/", "/projects/", "/api/", "/fonts/"];
 
 const MEDIA_FILES = new Set([
   "/favicon.ico",
@@ -99,7 +99,9 @@ function isApiRoute(pathname: string): boolean {
 }
 
 function isMedia(pathname: string, contentType: string | null): boolean {
-  if (MEDIA_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  // Files only: an extension-less path here is a page or a redirect.
+  const isFile = /\.[a-z0-9]+$/i.test(pathname);
+  if (isFile && MEDIA_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (MEDIA_FILES.has(pathname)) return true;
   if (contentType && MEDIA_CONTENT_TYPES.some((t) => contentType.startsWith(t))) return true;
   if (contentType?.startsWith("application/wasm")) return true;
@@ -119,11 +121,12 @@ export function cacheControlFor(
 
   if (HASHED_PREFIXES.some((p) => pathname.startsWith(p))) return IMMUTABLE;
   if (isShortLived(pathname)) return SHORT;
-  if (isMedia(pathname, contentType)) return MEDIA;
-
+  // Before the media prefixes: `/projects/<slug>` pages live under the same
+  // prefix as the cover images, and a document must always be revalidated.
   if (contentType?.includes("text/html")) {
     return opts.credentialed ? PRIVATE_DOCUMENT : DOCUMENT;
   }
+  if (isMedia(pathname, contentType)) return MEDIA;
 
   return null;
 }

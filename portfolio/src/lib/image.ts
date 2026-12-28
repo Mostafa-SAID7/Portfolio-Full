@@ -126,7 +126,7 @@ function resolveCloudinary(path: string): ResolvedImage {
 
   // f_auto already negotiates AVIF/WebP per browser, so a separate AVIF
   // <source> would only duplicate what the CDN does better.
-  return { src, srcSet: srcSet || undefined };
+  return srcSet ? { src, srcSet } : { src };
 }
 
 export function resolveImage(path: string | undefined): ResolvedImage | null {

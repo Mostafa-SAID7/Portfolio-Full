@@ -13,8 +13,9 @@ const DESCRIPTION =
   "Professional software engineering experience of Mostafa Samir — .NET 8 Microservices, SignalR IoT telemetry, and multi-tenant marketplace architectures.";
 
 export const Route = createFileRoute("/experience")({
-  loader: ({ context: { queryClient } }) =>
-    queryClient.ensureQueryData(portfolioCredentialsQuery),
+  // Prefetch, not ensure: when the API is down the page still renders and the
+  // browser retries, instead of the whole route failing.
+  loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(portfolioCredentialsQuery),
   head: () =>
     pageSeo({ title: pageTitle("Experience"), description: DESCRIPTION, path: "/experience" }),
   pendingComponent: PageSkeleton,

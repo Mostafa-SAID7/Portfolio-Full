@@ -32,9 +32,14 @@ export function isCloudinaryImage(imageUrl: string | null | undefined): boolean 
  * live in the portfolio app's public folder), so the dashboard resolves them
  * against the portfolio origin instead of its own.
  *
- * Dev: the portfolio dev server. Prod: same origin (reverse proxy serves both).
+ * Dev: the portfolio dev server. Prod: the public site, which is a separate
+ * deployment on its own domain (see the README).
  */
-export const PORTFOLIO_ORIGIN = isDevMode() ? 'http://localhost:5173' : '';
+export function portfolioOrigin(devMode: boolean): string {
+  return devMode ? 'http://localhost:5173' : 'https://portfolio-market.vercel.app';
+}
+
+export const PORTFOLIO_ORIGIN = portfolioOrigin(isDevMode());
 
 /**
  * Logical bases that ship as pre-optimised -640/-1280 WebP variants on disk.

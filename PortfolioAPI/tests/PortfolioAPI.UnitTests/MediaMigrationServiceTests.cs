@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.PixelFormats;
 using PortfolioAPI.Core.Entities;
 using PortfolioAPI.Core.Interfaces;
 using PortfolioAPI.Infrastructure.Data;
@@ -33,11 +30,7 @@ namespace PortfolioAPI.UnitTests
             Directory.CreateDirectory(_tempUploadRoot);
             _webpFile = Path.Combine(_tempUploadRoot, "haxel-footwear-1280.webp");
 
-            using var image = new Image<Rgba32>(4, 4);
-            using (var buffer = File.Create(_webpFile))
-            {
-                image.Save(buffer, new WebpEncoder());
-            }
+            File.WriteAllBytes(_webpFile, TestImages.Webp());
         }
 
         public void Dispose()

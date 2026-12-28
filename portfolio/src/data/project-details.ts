@@ -1,3 +1,4 @@
+import type { ContentLocalizer } from "@/lib/localize";
 import type { Project } from "./projects";
 
 /**
@@ -40,39 +41,57 @@ export interface ProjectDetailContent {
   platforms: string[];
 }
 
-const typeRole: Record<Project["type"], string> = {
-  Team: "Full Stack Engineer (team delivery)",
-  Freelance: "Lead Developer (end-to-end)",
-  Self: "Solo Engineer & Designer",
-};
+type Bilingual = readonly [en: string, ar: string];
 
-const typeTeam: Record<Project["type"], string> = {
-  Team: "Cross-functional team",
-  Freelance: "Solo, direct with client",
-  Self: "Solo project",
-};
+const typeRole = new Map<string, Bilingual>(
+  Object.entries({
+    Team: ["Full Stack Engineer (team delivery)", "مهندس Full Stack (ضمن فريق)"],
+    Freelance: ["Lead Developer (end-to-end)", "المطور الرئيسي (من البداية للنهاية)"],
+    Self: ["Solo Engineer & Designer", "مهندس ومصمم منفرد"],
+  }),
+);
+
+const typeTeam = new Map<string, Bilingual>(
+  Object.entries({
+    Team: ["Cross-functional team", "فريق متعدد التخصصات"],
+    Freelance: ["Solo, direct with client", "منفرد، مباشرة مع العميل"],
+    Self: ["Solo project", "مشروع فردي"],
+  }),
+);
 
 /** Build detail content exclusively from the API project — no dummy narratives. */
-export function getProjectDetail(project: Project): ProjectDetailContent {
+export function getProjectDetail(project: Project, L: ContentLocalizer): ProjectDetailContent {
+  const say = ([en, ar]: Bilingual) => L.pick(en, ar);
+  const metrics = L.projectMetrics(project);
+  const description = L.projectDescription(project);
+  const status = L.projectStatus(project);
   const highlights: ProjectHighlight[] = [];
-  if (project.metrics?.length) {
-    for (const m of project.metrics) {
+  if (metrics.length) {
+    for (const m of metrics) {
       highlights.push({ label: m.label, value: m.value });
     }
   } else {
-    if (project.category) highlights.push({ label: "Category", value: project.category });
-    if (project.type) highlights.push({ label: "Engagement", value: project.type });
-    if (project.status) highlights.push({ label: "Status", value: project.status });
+    if (project.category) {
+      highlights.push({ label: say(["Category", "التصنيف"]), value: L.projectCategory(project) });
+    }
+    if (project.type) {
+      highlights.push({ label: say(["Engagement", "نوع العمل"]), value: L.projectType(project) });
+    }
+    if (status) highlights.push({ label: say(["Status", "الحالة"]), value: status });
   }
 
-  const overview = project.description
-    ? [project.description]
-    : ["No additional case-study narrative is stored for this project yet."];
+  const overview = [
+    description ||
+      say([
+        "No additional case-study narrative is stored for this project yet.",
+        "لا توجد تفاصيل إضافية عن هذا المشروع حتى الآن.",
+      ]),
+  ];
 
   const architecture = project.tech.length ? project.tech.map((t) => t) : [];
 
   return {
-    tagline: project.title,
+    tagline: L.projectTitle(project),
     overview,
     challenge: "",
     solution: "",
@@ -81,11 +100,11 @@ export function getProjectDetail(project: Project): ProjectDetailContent {
     responsibilities: [],
     architecture,
     process: [],
-    outcomes: project.badges?.length ? project.badges.map((b) => b) : [],
-    role: typeRole[project.type] ?? "Engineer",
-    timeline: project.status === "In Progress" ? "Ongoing" : (project.status ?? "—"),
-    teamSize: typeTeam[project.type] ?? "—",
-    platforms: ["Web"],
+    outcomes: L.projectBadges(project),
+    role: say(typeRole.get(project.type) ?? ["Engineer", "مهندس"]),
+    timeline: project.status === "In Progress" ? say(["Ongoing", "مستمر"]) : status || "—",
+    teamSize: say(typeTeam.get(project.type) ?? ["—", "—"]),
+    platforms: [say(["Web", "ويب"])],
   };
 }
 

@@ -55,6 +55,7 @@ export function AppPreloader() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (sessionFlags.preloaderSeen() || reduced) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only state, read once after hydration
       setMounted(false);
       return;
     }

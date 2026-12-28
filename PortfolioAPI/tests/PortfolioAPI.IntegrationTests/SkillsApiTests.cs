@@ -14,7 +14,7 @@ namespace PortfolioAPI.IntegrationTests
         public SkillsApiTests()
         {
             _skillFaker = new Faker<Skill>()
-                .RuleFor(s => s.NameEn, f => f.Hacker.Noun())
+                .RuleFor(s => s.NameEn, f => $"{f.Hacker.Noun()} {f.UniqueIndex}")
                 .RuleFor(s => s.NameAr, f => f.Hacker.Noun())
                 .RuleFor(s => s.CategoryEn, f => f.PickRandom("Frontend", "Backend", "Database", "DevOps", "Mobile", "Cloud"))
                 .RuleFor(s => s.CategoryAr, f => f.PickRandom("الواجهة الأمامية", "الخلفية", "قاعدة البيانات", "ديف أوبس", "الجوال", "السحابة"))
@@ -174,7 +174,7 @@ namespace PortfolioAPI.IntegrationTests
             createdSkill.UpdatedAt.Should().NotBe(default);
 
             // Verify in database
-            var dbSkill = await _dbContext.Skills.FindAsync(createdSkill.Id);
+            var dbSkill = await NewDbContext().Skills.FindAsync(createdSkill.Id);
             dbSkill.Should().NotBeNull();
             dbSkill!.NameEn.Should().Be(newSkill.NameEn);
         }
@@ -226,7 +226,7 @@ namespace PortfolioAPI.IntegrationTests
         {
             // Arrange - Test minimum value (should fail)
             var invalidSkill = _skillFaker.Generate();
-            invalidSkill.Proficiency = 0; // Below minimum of 1
+            invalidSkill.Proficiency = -1; // Below minimum of 0
 
             // Act
             var response = await PostAsync("api/v1/skills", invalidSkill);
@@ -267,7 +267,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbSkill = await _dbContext.Skills.FindAsync(existingSkill.Id);
+            var dbSkill = await NewDbContext().Skills.FindAsync(existingSkill.Id);
             dbSkill.Should().NotBeNull();
             dbSkill!.NameEn.Should().Be(updatedSkill.NameEn);
             dbSkill.CategoryEn.Should().Be(updatedSkill.CategoryEn);
@@ -276,7 +276,7 @@ namespace PortfolioAPI.IntegrationTests
         }
 
         [Fact]
-        public async Task UpdateSkill_ReturnsBadRequest_WhenIdMismatch()
+        public async Task UpdateSkill_UpdatesTheOneInTheUrl_WhateverIdTheBodyCarries()
         {
             // Arrange
             var existingSkill = _skillFaker.Generate();
@@ -290,7 +290,9 @@ namespace PortfolioAPI.IntegrationTests
             var response = await PutAsync($"api/v1/skills/{existingSkill.Id}", updatedSkill);
 
             // Assert
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var stored = await NewDbContext().Skills.FindAsync(existingSkill.Id);
+            stored!.NameEn.Should().Be(updatedSkill.NameEn);
         }
 
         [Fact]
@@ -322,7 +324,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbSkill = await _dbContext.Skills.FindAsync(existingSkill.Id);
+            var dbSkill = await NewDbContext().Skills.FindAsync(existingSkill.Id);
             dbSkill.Should().BeNull();
         }
 

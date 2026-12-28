@@ -73,6 +73,11 @@ function sameSearch(a: ProjectsSearch, b: ProjectsSearch): boolean {
 const PER_PAGE: Record<ProjectView, number> = { grid: 9, list: 6 };
 
 function matchesQuery(project: Project, query: string) {
+  // Both languages: an Arabic page shows Arabic text, so it must be searchable.
+  const { title, description, category, client } = project.ar ?? {};
+  if ([title, description, category, client].some((v) => v?.toLowerCase().includes(query))) {
+    return true;
+  }
   return (
     (project.title ?? "").toLowerCase().includes(query) ||
     (project.description ?? "").toLowerCase().includes(query) ||

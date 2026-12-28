@@ -21,19 +21,10 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.23" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.23" />
     <PackageReference Include="CloudinaryDotNet" Version="1.29.3" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <!-- The API also ships as a Linux container without fontconfig. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
-
-  <!-- Six Labors Split License (applies from ImageSharp 3.2.0): Release
-       builds hard-fail without a license key. This mapping lets CI/CD and
-       local shells pass the key as an environment variable instead of a
-       file, so bumping to >= 3.2.0 (issue #127) becomes a one-secret change:
-       set SIXLABORS_LICENSE_KEY (GitHub Actions secret / MonsterASP env).
-       Obtain the free community license at https://sixlabors.com/pricing/.
-       Deliberately inert until SIXLABORS_LICENSE_KEY is defined. -->
-  <PropertyGroup>
-    <SixLaborsLicenseKey Condition="'$(SixLaborsLicenseKey)' == '' and '$(SIXLABORS_LICENSE_KEY)' != ''">$(SIXLABORS_LICENSE_KEY)</SixLaborsLicenseKey>
-  </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PortfolioAPI.Core\PortfolioAPI.Core.csproj" />

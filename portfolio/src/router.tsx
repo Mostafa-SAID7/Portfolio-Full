@@ -16,7 +16,9 @@ function createQueryClient(): QueryClient {
         staleTime: 5 * 60 * 1000,
         gcTime: 30 * 60 * 1000,
         refetchOnWindowFocus: false,
-        retry: 1,
+        // On the server a retry would only hold the page back while the API is
+        // down; the browser asks again by itself after hydration.
+        retry: typeof window === "undefined" ? 0 : 1,
       },
     },
   });

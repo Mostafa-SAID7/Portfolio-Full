@@ -11,7 +11,6 @@ import { useEffect, useRef } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { NAV_LINKS } from "@/lib/site";
 
-
 /**
  * Animated 404. Layered composition:
  *  1. drifting accent blobs + grid  (ambient depth)

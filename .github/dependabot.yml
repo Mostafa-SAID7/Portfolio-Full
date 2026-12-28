@@ -13,8 +13,16 @@ updates:
           - minor
           - patch
     ignore:
-      - dependency-name: "SixLabors.ImageSharp"
-        versions: [">= 3.2.0"]
+      # EF Core and Microsoft.Extensions majors need the net10.0 move first:
+      # these packages ship no net9.0 assets, so a major bump on net9.0 either
+      # does nothing (EF Tools) or restores the netstandard2.0 build against a
+      # 9.0 runtime (Microsoft.Extensions.*). See #147, #151 and #149.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/dashboard"
@@ -33,6 +41,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "jasmine-core"
         update-types: ["version-update:semver-major"]
+      # Angular 20's compiler is pinned to the TypeScript 5.9 line; TypeScript 7
+      # fails `ng build` outright (see the closed typescript 7.1.2 PR).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/portfolio"
@@ -46,6 +58,11 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # The dashboard and the site share the TypeScript major that Angular 20
+      # supports; a TypeScript 7 bump breaks the Angular build.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

@@ -42,7 +42,6 @@ namespace PortfolioAPI.Infrastructure.Services
         private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
         private const string Scope = "https://www.googleapis.com/auth/analytics.readonly";
         private const string ReportEndpoint = "https://analyticsdata.googleapis.com/v1beta/properties/{0}:runReport";
-        private const string CacheKey = "ga4-report";
 
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IOptionsMonitor<AnalyticsOptions> _options;
@@ -108,7 +107,7 @@ namespace PortfolioAPI.Infrastructure.Services
             try
             {
                 var ttl = TimeSpan.FromSeconds(Math.Clamp(options.CacheSeconds, 30, 3600));
-                _cache[CacheKey + "|" + key] = (DateTime.UtcNow.Add(ttl), report);
+                _cache[key] = (DateTime.UtcNow.Add(ttl), report);
             }
             finally
             {
@@ -178,7 +177,13 @@ namespace PortfolioAPI.Infrastructure.Services
                 cancellationToken: cancellationToken,
                 limit: 25);
 
-            await Task.WhenAll(overviewTask, previousTask, trendTask, countryTask, sourceTask, pageTask, deviceTask, eventTask);
+            var previousEventTask = RunReportAsync(client, accessToken, options.PropertyId, previousStart, previousEnd,
+                dimensions: new[] { "eventName" },
+                metrics: new[] { "eventCount" },
+                cancellationToken: cancellationToken,
+                limit: 25);
+
+            await Task.WhenAll(overviewTask, previousTask, trendTask, countryTask, sourceTask, pageTask, deviceTask, eventTask, previousEventTask);
 
             var overviewRows = await overviewTask;
             var previousRows = await previousTask;
@@ -188,6 +193,7 @@ namespace PortfolioAPI.Infrastructure.Services
             var pageRows = await pageTask;
             var deviceRows = await deviceTask;
             var eventRows = await eventTask;
+            var previousEventRows = await previousEventTask;
 
             var overview = MapOverview(overviewRows, range);
             var previous = MapOverview(previousRows, new AnalyticsRangeDto
@@ -198,13 +204,8 @@ namespace PortfolioAPI.Infrastructure.Services
             });
 
             // The contact conversion is an event, not a metric.
-            var conversions = eventRows
-                .Where(r => string.Equals(r.Dimensions.ElementAtOrDefault(0), "contact_form_submission", StringComparison.Ordinal))
-                .Sum(r => Metric(r, 0));
-            overview.ContactConversions = conversions;
-            previous.ContactConversions = previousRows
-                .Where(r => string.Equals(r.Dimensions.ElementAtOrDefault(0), "contact_form_submission", StringComparison.Ordinal))
-                .Sum(r => Metric(r, 0));
+            overview.ContactConversions = CountContactConversions(eventRows);
+            previous.ContactConversions = CountContactConversions(previousEventRows);
 
             report.Overview = overview;
             report.Overview.Previous = previous;
@@ -240,6 +241,11 @@ namespace PortfolioAPI.Infrastructure.Services
 
             return report;
         }
+
+        private static int CountContactConversions(IReadOnlyList<Row> eventRows) =>
+            eventRows
+                .Where(r => string.Equals(r.Dimensions.ElementAtOrDefault(0), "contact_form_submission", StringComparison.Ordinal))
+                .Sum(r => Metric(r, 0));
 
         private static AnalyticsOverviewDto MapOverview(IReadOnlyList<Row> rows, AnalyticsRangeDto range)
         {

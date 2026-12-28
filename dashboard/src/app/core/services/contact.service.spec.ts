@@ -51,6 +51,47 @@ describe('ContactService reply endpoints', () => {
     expect(service.messages()).toEqual([]);
   });
 
+  it('loads the page that was asked for last, even while another page is in flight', () => {
+    service.loadMessages({ page: 2 }).subscribe();
+    const slow = controller.expectOne(`${API_URL}/Contact?page=2&pageSize=25&unread=false`);
+    service.loadMessages({ page: 3 }).subscribe();
+    const latest = controller.expectOne(`${API_URL}/Contact?page=3&pageSize=25&unread=false`);
+
+    latest.flush([{ ...message, id: 30 }], { headers: { 'X-Total-Count': '60' } });
+    if (!slow.cancelled) {
+      slow.flush([{ ...message, id: 20 }], { headers: { 'X-Total-Count': '60' } });
+    }
+
+    expect(service.messages().map(item => item.id)).toEqual([30]);
+    expect(service.loading()).toBeFalse();
+  });
+
+  it('shares one request between concurrent callers of the same page', () => {
+    service.loadMessages({ page: 2 }).subscribe();
+    service.loadMessages({ page: 2 }).subscribe();
+
+    controller.expectOne(`${API_URL}/Contact?page=2&pageSize=25&unread=false`).flush([]);
+    expect(service.messages()).toEqual([]);
+  });
+
+  it('keeps a page served from memory when an abandoned request answers later', () => {
+    service.loadMessages({ page: 2 }).subscribe();
+    const abandoned = controller.expectOne(`${API_URL}/Contact?page=2&pageSize=25&unread=false`);
+    service.loadMessages({ page: 1 }).subscribe();
+
+    abandoned.flush([{ ...message, id: 20 }]);
+
+    expect(service.messages()).toEqual([message]);
+    expect(service.loading()).toBeFalse();
+  });
+
+  it('falls back to the page length when the total header is missing', () => {
+    service.loadMessages({ force: true }).subscribe();
+    controller.expectOne(`${API_URL}/Contact?page=1&pageSize=25&unread=false`).flush([message]);
+
+    expect(service.totalCount()).toBe(1);
+  });
+
   it('reads one thread’s history from the replies endpoint', async () => {
     const promise = firstValueFrom(service.getReplies(3));
 

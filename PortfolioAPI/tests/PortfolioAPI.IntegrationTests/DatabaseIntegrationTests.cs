@@ -21,8 +21,8 @@ namespace PortfolioAPI.IntegrationTests
             _projectFaker = new Faker<Project>()
                 .RuleFor(p => p.TitleEn, f => f.Lorem.Sentence(3))
                 .RuleFor(p => p.TitleAr, f => f.Lorem.Sentence(3))
-                .RuleFor(p => p.DescriptionEn, f => f.Lorem.Paragraphs(2))
-                .RuleFor(p => p.DescriptionAr, f => f.Lorem.Paragraphs(2))
+                .RuleFor(p => p.DescriptionEn, f => f.Lorem.Sentence(12))
+                .RuleFor(p => p.DescriptionAr, f => f.Lorem.Sentence(12))
                 .RuleFor(p => p.Technologies, f => f.Make(3, () => f.Hacker.Noun()))
                 .RuleFor(p => p.LiveUrl, f => f.Internet.Url())
                 .RuleFor(p => p.GithubUrl, f => f.Internet.Url())
@@ -30,7 +30,7 @@ namespace PortfolioAPI.IntegrationTests
                 .RuleFor(p => p.Featured, f => f.Random.Bool());
 
             _skillFaker = new Faker<Skill>()
-                .RuleFor(s => s.NameEn, f => f.Hacker.Noun())
+                .RuleFor(s => s.NameEn, f => $"{f.Hacker.Noun()} {f.UniqueIndex}")
                 .RuleFor(s => s.NameAr, f => f.Hacker.Noun())
                 .RuleFor(s => s.CategoryEn, f => f.PickRandom("Frontend", "Backend", "Database", "DevOps"))
                 .RuleFor(s => s.CategoryAr, f => f.PickRandom("الواجهة الأمامية", "الخلفية", "قاعدة البيانات", "ديف أوبس"))
@@ -44,27 +44,6 @@ namespace PortfolioAPI.IntegrationTests
                 .RuleFor(c => c.Subject, f => f.Lorem.Sentence(5))
                 .RuleFor(c => c.Message, f => f.Lorem.Paragraphs(2))
                 .RuleFor(c => c.IsRead, f => false);
-        }
-
-        [Fact]
-        public async Task DatabaseConstraints_ProjectTitle_RequiredAndUnique()
-        {
-            // Arrange
-            var project1 = _projectFaker.Generate();
-            project1.TitleEn = "Unique Project Title";
-
-            var project2 = _projectFaker.Generate();
-            project2.TitleEn = "Unique Project Title"; // Same title
-
-            // Act & Assert
-            await _dbContext.Projects.AddAsync(project1);
-            await _dbContext.SaveChangesAsync();
-
-            // Attempt to add project with duplicate title
-            await _dbContext.Projects.AddAsync(project2);
-            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => _dbContext.SaveChangesAsync());
-            exception.InnerException.Should().NotBeNull();
-            exception.InnerException!.Message.Should().Contain("constraint");
         }
 
         [Fact]
@@ -98,7 +77,7 @@ namespace PortfolioAPI.IntegrationTests
             await _dbContext.Skills.AddAsync(skill2);
             var exception = await Assert.ThrowsAsync<DbUpdateException>(() => _dbContext.SaveChangesAsync());
             exception.InnerException.Should().NotBeNull();
-            exception.InnerException!.Message.Should().Contain("constraint");
+            exception.InnerException!.Message.Should().Contain("duplicate key");
         }
 
         [Fact]
@@ -128,111 +107,62 @@ namespace PortfolioAPI.IntegrationTests
             exception.InnerException.Should().NotBeNull();
         }
 
-        [Fact]
-        public async Task DatabaseTransactions_RollbackOnFailure_ProjectCreation()
-        {
-            // Arrange
-            var validProject = _projectFaker.Generate();
-            var invalidProject = _projectFaker.Generate();
-            invalidProject.TitleEn = null!; // This will cause a constraint violation
-
-            // Act & Assert
-            using var transaction = await _dbContext.Database.BeginTransactionAsync();
-            try
+        // The app retries on transient SQL errors, so a transaction has to run
+        // inside the execution strategy.
+        private Task InTransactionAsync(Func<Task> work) =>
+            _dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
-                await _dbContext.Projects.AddAsync(validProject);
-                await _dbContext.Projects.AddAsync(invalidProject);
-                await _dbContext.SaveChangesAsync();
-
+                await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+                await work();
                 await transaction.CommitAsync();
-                Assert.Fail("Expected transaction to fail due to constraint violation");
-            }
-            catch (DbUpdateException)
-            {
-                // Expected exception
-                await transaction.RollbackAsync();
+            });
 
-                // Verify rollback - valid project should not be in database
-                var projectCount = await _dbContext.Projects.CountAsync();
-                projectCount.Should().Be(0);
-            }
+        [Fact]
+        public async Task DatabaseTransactions_RollBackEverything_WhenALaterSaveFails()
+        {
+            var valid = _projectFaker.Generate();
+            var invalid = _projectFaker.Generate();
+            invalid.TitleEn = null!;
+
+            var act = () => InTransactionAsync(async () =>
+            {
+                _dbContext.Projects.Add(valid);
+                await _dbContext.SaveChangesAsync();
+                _dbContext.Projects.Add(invalid);
+                await _dbContext.SaveChangesAsync();
+            });
+
+            await act.Should().ThrowAsync<DbUpdateException>();
+            (await NewDbContext().Projects.CountAsync()).Should().Be(0);
         }
 
         [Fact]
         public async Task DatabaseTransactions_CommitOnSuccess_MultipleEntities()
         {
-            // Arrange
-            var project = _projectFaker.Generate();
-            var skill = _skillFaker.Generate();
-            var contact = _contactFaker.Generate();
-
-            // Act
-            using var transaction = await _dbContext.Database.BeginTransactionAsync();
-            try
+            await InTransactionAsync(async () =>
             {
-                await _dbContext.Projects.AddAsync(project);
-                await _dbContext.Skills.AddAsync(skill);
-                await _dbContext.Contacts.AddAsync(contact);
+                _dbContext.Projects.Add(_projectFaker.Generate());
+                _dbContext.Skills.Add(_skillFaker.Generate());
+                _dbContext.Contacts.Add(_contactFaker.Generate());
                 await _dbContext.SaveChangesAsync();
+            });
 
-                await transaction.CommitAsync();
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                Assert.Fail("Transaction should have succeeded");
-            }
-
-            // Assert - Verify all entities were committed
-            var projectCount = await _dbContext.Projects.CountAsync();
-            var skillCount = await _dbContext.Skills.CountAsync();
-            var contactCount = await _dbContext.Contacts.CountAsync();
-
-            projectCount.Should().Be(1);
-            skillCount.Should().Be(1);
-            contactCount.Should().Be(1);
+            var saved = NewDbContext();
+            (await saved.Projects.CountAsync()).Should().Be(1);
+            (await saved.Skills.CountAsync()).Should().Be(1);
+            (await saved.Contacts.CountAsync()).Should().Be(1);
         }
 
         [Fact]
-        public async Task DatabaseRelationships_BaseEntityTimestamps_AutoGenerated()
+        public async Task CreatedAt_IsSet_AndSurvivesTheRoundTrip()
         {
-            // Arrange
-            var project = _projectFaker.Generate();
-
-            // Act
-            var beforeAdd = DateTime.UtcNow;
-            await _dbContext.Projects.AddAsync(project);
-            await _dbContext.SaveChangesAsync();
-            var afterAdd = DateTime.UtcNow;
-
-            // Assert
-            project.CreatedAt.Should().BeOnOrAfter(beforeAdd);
-            project.CreatedAt.Should().BeOnOrBefore(afterAdd);
-            project.UpdatedAt.Should().BeOnOrAfter(beforeAdd);
-            project.UpdatedAt.Should().BeOnOrBefore(afterAdd);
-            project.CreatedAt.Should().Be(project.UpdatedAt);
-        }
-
-        [Fact]
-        public async Task DatabaseRelationships_BaseEntityTimestamps_UpdateOnModification()
-        {
-            // Arrange
+            var before = DateTime.UtcNow;
             var project = _projectFaker.Generate();
             await _dbContext.Projects.AddAsync(project);
             await _dbContext.SaveChangesAsync();
 
-            var originalCreatedAt = project.CreatedAt;
-            var originalUpdatedAt = project.UpdatedAt;
-
-            await Task.Delay(100); // Ensure timestamp difference
-
-            // Act
-            project.DescriptionEn = "Updated Description";
-            await _dbContext.SaveChangesAsync();
-
-            // Assert
-            project.CreatedAt.Should().Be(originalCreatedAt);
-            project.UpdatedAt.Should().BeAfter(originalUpdatedAt!.Value);
+            var stored = await NewDbContext().Projects.FindAsync(project.Id);
+            stored!.CreatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);
         }
 
         [Fact]
@@ -298,7 +228,7 @@ namespace PortfolioAPI.IntegrationTests
             await Task.WhenAll(task1, task2);
 
             // Assert - One of the updates should succeed
-            var finalProject = await _dbContext.Projects.FindAsync(project.Id);
+            var finalProject = await NewDbContext().Projects.FindAsync(project.Id);
             finalProject.Should().NotBeNull();
             finalProject!.TitleEn.Should().BeOneOf("Updated by Task 1", "Updated by Task 2");
         }

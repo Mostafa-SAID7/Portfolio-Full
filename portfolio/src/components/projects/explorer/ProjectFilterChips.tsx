@@ -16,13 +16,16 @@ interface ProjectFilterChipsProps {
  */
 export function ProjectFilterChips({ filter, onChange, counts }: ProjectFilterChipsProps) {
   const { tr } = useI18n();
-  const { category } = useLocalizedContent();
+  const { categoryName } = useLocalizedContent();
   const categories = usePortfolioCategories();
-  const filters: ProjectFilter[] = ["All", ...categories];
+  const filters: { value: ProjectFilter; label: string }[] = [
+    { value: "All", label: tr("projects.index.all") },
+    ...categories.map((c) => ({ value: c.name, label: categoryName(c) })),
+  ];
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2 sm:gap-2.5 py-1">
-      {filters.map((value) => (
+      {filters.map(({ value, label }) => (
         <button
           key={value}
           onClick={() => onChange(value)}
@@ -33,7 +36,7 @@ export function ProjectFilterChips({ filter, onChange, counts }: ProjectFilterCh
               : "border border-border bg-foreground/10 text-foreground/90 hover:bg-foreground/20"
           }`}
         >
-          {value === "All" ? tr("projects.index.all") : category(value)}
+          {label}
           {counts[value] != null && (
             <span className="type-micro ms-1.5 opacity-80 normal-case" dir="ltr">
               ({counts[value]})

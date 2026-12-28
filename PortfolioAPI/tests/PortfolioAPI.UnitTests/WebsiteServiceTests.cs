@@ -267,6 +267,8 @@ namespace PortfolioAPI.UnitTests
             };
 
             _projectRepoMock.Setup(p => p.GetByIdAsync(5)).ReturnsAsync(project);
+            // Like ProjectRepository.GetByIdAsync, which loads the assignments with the project.
+            project.ProjectWebsites = existingAssignments;
             _projectWebsiteRepoMock.Setup(r => r.FindAsync(It.IsAny<Expression<Func<ProjectWebsite, bool>>>()))
                 .ReturnsAsync(existingAssignments);
             _websiteRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(websites);

@@ -2,7 +2,7 @@ import { m as motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/data";
 import { Tag } from "@/components/ui/Tag";
 import { useI18n } from "@/lib/i18n";
-import { useLocalizedContent, latinProps } from "@/lib/localize";
+import { useLocalizedContent, latinProps, latinPropsFor } from "@/lib/localize";
 import { layoutTransition } from "@/lib/motion";
 import { ProjectCardImage } from "./ProjectCardImage";
 import { ProjectDetailsLink, ProjectExternalLinks } from "./ProjectLinks";
@@ -19,7 +19,8 @@ interface ProjectCardProps {
 /** Project entry — renders as a grid card or delegates to the list row. */
 export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps) {
   const { tr } = useI18n();
-  const { projectTitle, projectDescription, projectType, projectStatus } = useLocalizedContent();
+  const { projectTitle, projectDescription, projectType, projectStatus, projectClient } =
+    useLocalizedContent();
   const reduce = useReducedMotion();
 
   if (view === "list") return <ProjectRow project={project} index={index} />;
@@ -45,7 +46,7 @@ export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps)
             <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
             {project.status && (
               <span className="type-micro shrink-0 rounded-xl bg-primary px-3 py-0.5 text-primary-foreground">
-                {projectStatus(project.status)}
+                {projectStatus(project)}
               </span>
             )}
           </div>
@@ -55,8 +56,10 @@ export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps)
         </header>
 
         <div className="flex flex-wrap gap-2">
-          <Tag>{projectType(project.type)}</Tag>
-          {project.client && <Tag {...latinProps}>{project.client}</Tag>}
+          <Tag>{projectType(project)}</Tag>
+          {project.client && (
+            <Tag {...latinPropsFor(projectClient(project))}>{projectClient(project)}</Tag>
+          )}
         </div>
 
         <TechStackPreview techs={project.tech} />

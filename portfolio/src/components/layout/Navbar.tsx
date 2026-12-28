@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, Github, Linkedin, Sun, Moon, Globe } from "lucide-react";
+import { Menu, X, Sun, Moon, Globe } from "lucide-react";
+import { GithubIcon as Github, LinkedinIcon as Linkedin } from "@/components/ui/BrandIcons";
 import { Link } from "@tanstack/react-router";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
@@ -72,7 +73,6 @@ export function Navbar() {
           <BrandLogo size="sm" variant="brand" />
         </Link>
 
-
         {/* Center: Nav Links */}
         <div className="hidden items-center gap-6 md:flex">
           {NAV_LINKS.map((l) => (
@@ -84,7 +84,8 @@ export function Navbar() {
               onTouchStart={() => prefetchRouteLottie(l.to)}
               className="nav-label relative text-foreground/60 transition-colors duration-200 hover:text-foreground"
               activeProps={{
-                className: "!text-accent after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:rounded-full after:bg-accent",
+                className:
+                  "!text-accent after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:rounded-full after:bg-accent",
               }}
             >
               {tr(l.key)}

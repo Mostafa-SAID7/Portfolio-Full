@@ -10,8 +10,9 @@ import { useI18n } from "@/lib/i18n";
 import { SkillCard } from "@/components/skills/SkillCard";
 
 export const Route = createFileRoute("/skills")({
-  loader: ({ context: { queryClient } }) =>
-    queryClient.ensureQueryData(portfolioSkillGroupsQuery),
+  // Prefetch, not ensure: when the API is down the page still renders and the
+  // browser retries, instead of the whole route failing.
+  loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(portfolioSkillGroupsQuery),
   head: () =>
     pageSeo({
       title: pageTitle("Skills & Stack"),
@@ -39,11 +40,10 @@ function SkillsPage() {
 
       <section className="section-y-sm">
         <div className="grid gap-6 sm:grid-cols-2">
-          {skillGroups.map(({ title, icon, skills }) => (
-            <SkillCard key={title} title={title} icon={icon} skills={skills} />
+          {skillGroups.map(({ title, titleAr, icon, skills }) => (
+            <SkillCard key={title} title={title} titleAr={titleAr} icon={icon} skills={skills} />
           ))}
         </div>
-
 
         <CtaBand
           lottie="/lottie/skills-side.lottie"

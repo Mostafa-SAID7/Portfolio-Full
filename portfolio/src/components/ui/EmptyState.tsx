@@ -41,11 +41,7 @@ export function EmptyState({
       </div>
 
       {/* Title */}
-      {title && (
-        <h3 className="type-h3 text-foreground font-semibold tracking-tight">
-          {title}
-        </h3>
-      )}
+      {title && <h3 className="type-h3 text-foreground font-semibold tracking-tight">{title}</h3>}
 
       {/* Message */}
       {message && (
