@@ -65,6 +65,20 @@ jobs:
       - name: Publish
         run: dotnet publish PortfolioAPI/src/PortfolioAPI/PortfolioAPI.csproj --configuration Release --output publish
 
+      # Optional. Without the two secrets the server keeps its own settings.
+      - name: Add the Google Analytics settings
+        env:
+          GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+        run: |
+          try {
+            ./.github/scripts/ga4-settings.ps1 $env:GA4_PROPERTY_ID $env:GA4_SERVICE_ACCOUNT_JSON publish/App_Data/keys/ga4.json
+          }
+          catch {
+            Write-Output "::error::$($_.Exception.Message)"
+            exit 1
+          }
+
       - name: Upload
         env:
           DEPLOY_SECRET: ${{ secrets.MONSTERASP_PASSWORD }}
