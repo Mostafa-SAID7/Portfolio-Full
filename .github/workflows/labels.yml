@@ -25,28 +25,37 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Label by changed paths
-        uses: actions/labeler@v6
-
       - name: Label by Conventional Commit type
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
+          OLD_TITLE: ${{ github.event.changes.title.from }}
         run: |
-          type="$(sed -nE 's/^([a-z]+)(\([^)]*\))?!?:.*/\1/p' <<<"$TITLE")"
-          case "$type" in
-            feat) label=enhancement ;;
-            fix) label=bug ;;
-            perf) label=performance ;;
-            refactor) label=tech-debt ;;
-            docs) label=documentation ;;
-            test) label=testing ;;
-            ci) label=github_actions ;;
-            *) echo "No label for this title."; exit 0 ;;
-          esac
-          gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$label" --silent
+          label_for() {
+            case "$(sed -nE 's/^([a-z]+)(\([^)]*\))?!?:.*/\1/p' <<<"$1")" in
+              feat) echo enhancement ;;
+              fix) echo bug ;;
+              perf) echo performance ;;
+              refactor) echo tech-debt ;;
+              docs) echo documentation ;;
+              test) echo testing ;;
+              ci) echo github_actions ;;
+            esac
+          }
+          new="$(label_for "$TITLE")"
+          old="$(label_for "$OLD_TITLE")"
+          if [[ -n "$old" && "$old" != "$new" ]]; then
+            gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$old" --silent || echo "$old was not set."
+          fi
+          if [[ -n "$new" ]]; then
+            gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$new" --silent
+          fi
+
+      # After the title, so a path label the title step removed comes back.
+      - name: Label by changed paths
+        uses: actions/labeler@v6
 
   issue:
     name: Label issue
@@ -62,12 +71,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
           BODY: ${{ github.event.issue.body }}
+          # Set on edits: a box that was unticked takes its label with it.
+          OLD_BODY: ${{ github.event.changes.body.from }}
         run: |
-          labels=()
-          grep -qiE '^- \[x\] PortfolioAPI' <<<"$BODY" && labels+=(-f "labels[]=backend")
-          grep -qiE '^- \[x\] (Dashboard|Portfolio site)' <<<"$BODY" && labels+=(-f "labels[]=frontend")
-          if ((${#labels[@]} == 0)); then
-            echo "No app is ticked."
-            exit 0
-          fi
-          gh api "repos/$GH_REPO/issues/$NUMBER/labels" "${labels[@]}" --silent
+          sync_label() {
+            if grep -qiE "^- \[x\] $2" <<<"$BODY"; then
+              gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$1" --silent
+            elif grep -qiE "^- \[x\] $2" <<<"$OLD_BODY"; then
+              gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$1" --silent || echo "$1 was not set."
+            fi
+          }
+          sync_label backend 'PortfolioAPI'
+          sync_label frontend '(Dashboard|Portfolio site)'
