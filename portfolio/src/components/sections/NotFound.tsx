@@ -9,6 +9,7 @@ import {
 import { ArrowLeft, Compass, Home, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { PageShell } from "@/components/layout/PageShell";
+import { useI18n } from "@/lib/i18n";
 import { NAV_LINKS } from "@/lib/site";
 
 /**
@@ -20,6 +21,7 @@ import { NAV_LINKS } from "@/lib/site";
  * Every motion is disabled under prefers-reduced-motion.
  */
 export function NotFound() {
+  const { tr } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -98,7 +100,7 @@ export function NotFound() {
         <motion.div variants={rise} transition={{ duration: 0.5, ease: [0.2, 0.7, 0.3, 1] }}>
           <span className="chip mx-auto">
             <Compass className="size-3.5" aria-hidden />
-            Lost signal — error 404
+            {tr("notFound.eyebrow")}
           </span>
         </motion.div>
 
@@ -123,7 +125,7 @@ export function NotFound() {
             </motion.span>
 
             <h1 className="relative select-none type-display text-foreground">
-              <span className="sr-only">404 — page not found</span>
+              <span className="sr-only">{tr("notFound.sr")}</span>
               <span aria-hidden className="relative inline-block">
                 404
                 {!reduce && (
@@ -171,7 +173,7 @@ export function NotFound() {
           transition={{ duration: 0.5 }}
           className="mt-2 type-h3 text-foreground"
         >
-          This route drifted off the map
+          {tr("notFound.title")}
         </motion.h2>
 
         <motion.p
@@ -179,8 +181,7 @@ export function NotFound() {
           transition={{ duration: 0.5 }}
           className="mx-auto mt-3 max-w-md type-body text-muted-foreground"
         >
-          The page you're after doesn't exist, moved, or never shipped. Here are the paths that
-          definitely do.
+          {tr("notFound.desc")}
         </motion.p>
 
         <motion.div
@@ -190,26 +191,26 @@ export function NotFound() {
         >
           <Link to="/" className="btn-accent">
             <Home className="size-4" aria-hidden />
-            Go home
+            {tr("notFound.home")}
           </Link>
           <Link to="/projects" className="btn-accent-outline">
             <Search className="size-4" aria-hidden />
-            Browse projects
+            {tr("notFound.projects")}
           </Link>
           <button
             type="button"
             onClick={() => typeof window !== "undefined" && window.history.back()}
             className="pill-outline"
           >
-            <ArrowLeft className="size-4" aria-hidden />
-            Go back
+            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+            {tr("notFound.back")}
           </button>
         </motion.div>
 
         <motion.nav
           variants={rise}
           transition={{ duration: 0.5 }}
-          aria-label="Suggested pages"
+          aria-label={tr("notFound.suggested")}
           className="mt-10 flex flex-wrap items-center justify-center gap-2"
         >
           {NAV_LINKS.map((item, i) => (
@@ -222,7 +223,7 @@ export function NotFound() {
                 to={item.to}
                 className="nav-label inline-flex rounded-xl border border-border px-4 py-2 text-muted-foreground transition-colors hover:border-[color-mix(in_oklab,var(--accent)_50%,transparent)] hover:text-accent"
               >
-                {item.label}
+                {tr(item.key)}
               </Link>
             </motion.div>
           ))}

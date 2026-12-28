@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageSkeleton } from "@/components/ui/Skeletons";
+import { ContentGate } from "@/components/ui/ContentGate";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { CtaLink } from "@/components/ui/CtaLink";
@@ -39,11 +40,13 @@ function SkillsPage() {
       />
 
       <section className="section-y-sm">
-        <div className="grid gap-6 sm:grid-cols-2">
-          {skillGroups.map(({ title, titleAr, icon, skills }) => (
-            <SkillCard key={title} title={title} titleAr={titleAr} icon={icon} skills={skills} />
-          ))}
-        </div>
+        <ContentGate query={portfolioSkillGroupsQuery}>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {skillGroups.map(({ title, titleAr, icon, skills }) => (
+              <SkillCard key={title} title={title} titleAr={titleAr} icon={icon} skills={skills} />
+            ))}
+          </div>
+        </ContentGate>
 
         <CtaBand
           lottie="/lottie/skills-side.lottie"

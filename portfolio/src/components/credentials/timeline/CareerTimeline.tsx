@@ -3,8 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { type CredentialTab } from "@/data";
-import { usePortfolioCredentials } from "@/lib/content";
+import { portfolioCredentialsQuery, usePortfolioCredentials } from "@/lib/content";
 import { useI18n } from "@/lib/i18n";
+import { ContentGate } from "@/components/ui/ContentGate";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CareerTabs } from "./CareerTabs";
 import { CareerRow } from "./CareerRow";
@@ -43,31 +44,33 @@ export function CareerTimeline({ showCta = true }: CareerTimelineProps = {}) {
           }}
         />
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activeTab}
-            variants={timelineListVariants(reduce)}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="flex flex-col gap-4"
-          >
-            {items.length === 0 && (
-              <p className="type-body text-center text-muted-foreground">{tr("events.empty")}</p>
-            )}
+        <ContentGate query={portfolioCredentialsQuery}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              variants={timelineListVariants(reduce)}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="flex flex-col gap-4"
+            >
+              {items.length === 0 && (
+                <p className="type-body text-center text-muted-foreground">{tr("events.empty")}</p>
+              )}
 
-            {items.map((item) => (
-              <CareerRow
-                key={item.id}
-                item={item}
-                icon={ActiveIcon}
-                reduce={reduce}
-                open={openId === item.id}
-                onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
-              />
-            ))}
-          </motion.div>
-        </AnimatePresence>
+              {items.map((item) => (
+                <CareerRow
+                  key={item.id}
+                  item={item}
+                  icon={ActiveIcon}
+                  reduce={reduce}
+                  open={openId === item.id}
+                  onToggle={() => setOpenId((current) => (current === item.id ? null : item.id))}
+                />
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </ContentGate>
 
         {showCta && (
           <div className="mt-10 flex justify-center">
