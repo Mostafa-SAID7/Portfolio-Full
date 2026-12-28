@@ -28,4 +28,12 @@
     <ProjectReference Include="..\PortfolioAPI.Core\PortfolioAPI.Core.csproj" />
   </ItemGroup>
 
+  <!-- Container image published by .github/workflows/release.yml -->
+  <ItemGroup>
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/Mostafa-SAID7/Portfolio-Full" />
+    <!-- The image runs as a non-root user that cannot write next to the binaries. -->
+    <ContainerEnvironmentVariable Include="FileStorage__Path" Value="/home/app/App_Data/uploads" />
+    <ContainerEnvironmentVariable Include="Logging__File__Path" Value="/home/app/App_Data/logs" />
+  </ItemGroup>
+
 </Project>

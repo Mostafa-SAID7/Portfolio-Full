@@ -1,0 +1,63 @@
+name: Release
+
+# Pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) publishes
+# the API container image to GitHub Packages and then a GitHub Release.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  api-image:
+    name: Publish API image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Run unit tests
+        run: dotnet test PortfolioAPI/tests/PortfolioAPI.UnitTests/PortfolioAPI.UnitTests.csproj --configuration Release
+
+      - name: Sign in to GitHub Packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+
+      - name: Build and push the image
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dotnet publish PortfolioAPI/src/PortfolioAPI/PortfolioAPI.csproj \
+            --configuration Release --os linux --arch x64 \
+            -t:PublishContainer \
+            -p:Version="$version" \
+            -p:ContainerRegistry=ghcr.io \
+            -p:ContainerRepository="${GITHUB_REPOSITORY_OWNER,,}/portfolio-api" \
+            "-p:ContainerImageTags=\"$version;latest\""
+
+  release:
+    name: Publish GitHub release
+    needs: api-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes

@@ -1,0 +1,73 @@
+name: Labels
+
+on:
+  # `pull_request_target` so pull requests from forks can be labelled too. The
+  # job must therefore never check out or run code from the pull request.
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+concurrency:
+  group: labels-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    name: Label pull request
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Label by changed paths
+        uses: actions/labeler@v6
+
+      - name: Label by Conventional Commit type
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          type="$(sed -nE 's/^([a-z]+)(\([^)]*\))?!?:.*/\1/p' <<<"$TITLE")"
+          case "$type" in
+            feat) label=enhancement ;;
+            fix) label=bug ;;
+            perf) label=performance ;;
+            refactor) label=tech-debt ;;
+            docs) label=documentation ;;
+            test) label=testing ;;
+            ci) label=github_actions ;;
+            *) echo "No label for this title."; exit 0 ;;
+          esac
+          gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$label" --silent
+
+  issue:
+    name: Label issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Label by the apps ticked in the issue form
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          labels=()
+          grep -qiE '^- \[x\] PortfolioAPI' <<<"$BODY" && labels+=(-f "labels[]=backend")
+          grep -qiE '^- \[x\] (Dashboard|Portfolio site)' <<<"$BODY" && labels+=(-f "labels[]=frontend")
+          if ((${#labels[@]} == 0)); then
+            echo "No app is ticked."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/issues/$NUMBER/labels" "${labels[@]}" --silent
