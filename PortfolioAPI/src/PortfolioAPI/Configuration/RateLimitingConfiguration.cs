@@ -14,13 +14,19 @@ namespace PortfolioAPI.Configuration
         /// <summary>Rate limiter name used by admin login.</summary>
         public const string LoginPolicy = "login";
 
+        /// <summary>Contact messages per minute accepted from all clients together.</summary>
+        public const int PublicSubmitCeiling = 60;
+
         public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
         {
             // --- Rate limiting (issue #10) ---------------------------------------
-            // Per-client-IP fixed windows on the public contact form and on admin
-            // login. ForwardedHeaders (see ProxyConfiguration) restores the real
-            // client IP behind the Vercel proxy / hosting load balancer so
-            // legitimate visitors don't share a bucket.
+            // ForwardedHeaders (see ProxyConfiguration) restores the client IP
+            // behind the Vercel proxy, but a caller that reaches this host directly
+            // can forge it. So the IP may only make things fairer, never be the
+            // only limit:
+            //  - contact form: a window per client, under a ceiling for everyone;
+            //  - admin login: one window for everyone, so a forged header never
+            //    buys more password attempts.
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -33,7 +39,12 @@ namespace PortfolioAPI.Configuration
                 };
 
                 options.AddPolicy(PublicSubmitPolicy, context => PerClientWindow(context, permitLimit: 10));
-                options.AddPolicy(LoginPolicy, context => PerClientWindow(context, permitLimit: 5));
+                options.AddPolicy(LoginPolicy, _ => Window("login", permitLimit: 5));
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == PublicSubmitPolicy
+                        ? Window(PublicSubmitPolicy, PublicSubmitCeiling)
+                        : RateLimitPartition.GetNoLimiter("unlimited"));
             });
 
             return services;
@@ -42,8 +53,11 @@ namespace PortfolioAPI.Configuration
         // AddFixedWindowLimiter would create ONE window for every caller; the
         // partition key is what gives each client IP its own.
         private static RateLimitPartition<string> PerClientWindow(HttpContext context, int permitLimit) =>
+            Window(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", permitLimit);
+
+        private static RateLimitPartition<string> Window(string key, int permitLimit) =>
             RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                key,
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitLimit,

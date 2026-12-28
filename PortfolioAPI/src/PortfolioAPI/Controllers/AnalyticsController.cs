@@ -49,15 +49,20 @@ namespace PortfolioAPI.Controllers
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
+            DateOnly startDate, endDate;
             try
             {
-                var (startDate, endDate) = ResolveRange(start, end, today);
-                var report = await _analytics.GetReportAsync(startDate, endDate, cancellationToken);
-                return Ok(report);
+                (startDate, endDate) = ResolveRange(start, end, today);
             }
             catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+
+            try
+            {
+                var report = await _analytics.GetReportAsync(startDate, endDate, cancellationToken);
+                return Ok(report);
             }
             catch (AnalyticsNotConfiguredException)
             {

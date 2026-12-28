@@ -18,28 +18,36 @@ namespace PortfolioAPI.UnitTests
     /// </summary>
     public class HttpPolicyTests
     {
-        [Theory]
-        [InlineData(RateLimitingConfiguration.LoginPolicy, 5)]
-        [InlineData(RateLimitingConfiguration.PublicSubmitPolicy, 10)]
-        public async Task RateLimit_WhenOneClientIsOverTheLimit_DoesNotBlockAnotherClient(string policy, int permits)
+        [Fact]
+        public async Task ContactLimit_WhenOneClientIsOverTheLimit_DoesNotBlockAnotherClient()
         {
-            await using var app = await StartAsync(
-                builder => builder.Services.AddForwardedClientIp().AddPublicRateLimiting(),
-                app =>
-                {
-                    app.UseForwardedHeaders();
-                    app.UseRateLimiter();
-                    app.MapGet("/limited", () => "ok").RequireRateLimiting(policy);
-                });
+            await using var app = await StartLimitedAsync(RateLimitingConfiguration.PublicSubmitPolicy);
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
 
-            for (var i = 0; i < permits; i++)
+            for (var i = 0; i < 10; i++)
             {
                 (await SendFromAsync(client, "203.0.113.1")).Should().Be(HttpStatusCode.OK);
             }
 
             (await SendFromAsync(client, "203.0.113.1")).Should().Be(HttpStatusCode.TooManyRequests);
             (await SendFromAsync(client, "203.0.113.2")).Should().Be(HttpStatusCode.OK);
+        }
+
+        // X-Forwarded-For can be forged by calling the API host directly.
+        [Theory]
+        [InlineData(RateLimitingConfiguration.LoginPolicy, 5)]
+        [InlineData(RateLimitingConfiguration.PublicSubmitPolicy, RateLimitingConfiguration.PublicSubmitCeiling)]
+        public async Task RateLimit_WhenEveryRequestClaimsAnotherIp_StillApplies(string policy, int permits)
+        {
+            await using var app = await StartLimitedAsync(policy);
+            using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+            for (var i = 0; i < permits; i++)
+            {
+                (await SendFromAsync(client, $"203.0.113.{i}")).Should().Be(HttpStatusCode.OK);
+            }
+
+            (await SendFromAsync(client, "198.51.100.1")).Should().Be(HttpStatusCode.TooManyRequests);
         }
 
         [Theory]
@@ -84,6 +92,16 @@ namespace PortfolioAPI.UnitTests
 
             calls.Should().Be(1);
         }
+
+        private static Task<WebApplication> StartLimitedAsync(string policy) =>
+            StartAsync(
+                builder => builder.Services.AddForwardedClientIp().AddPublicRateLimiting(),
+                app =>
+                {
+                    app.UseForwardedHeaders();
+                    app.UseRateLimiter();
+                    app.MapGet("/limited", () => "ok").RequireRateLimiting(policy);
+                });
 
         private static async Task<HttpStatusCode> SendFromAsync(HttpClient client, string ip)
         {
