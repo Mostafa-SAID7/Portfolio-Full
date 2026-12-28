@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ToastService } from '../../../shared/toast.component';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -56,6 +57,13 @@ export class ProjectListComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   readonly deleting = signal<Set<number>>(new Set());
+
+  readonly migratingCovers = signal(false);
+
+  /** Covers served by the API host itself instead of the Cloudinary CDN. */
+  readonly localCoverCount = computed(
+    () => this.service.projects().filter(project => isApiHostedImage(project.imageUrl)).length
+  );
 
   /** Currently selected website slug for filtering (empty = all websites). */
   readonly selectedWebsiteSlug = signal<string>('');
@@ -220,6 +228,43 @@ export class ProjectListComponent implements OnInit {
   load(): void {
     this.brokenCovers.set(new Set());
     this.service.loadProjects().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+  }
+
+  async migrateCovers(): Promise<void> {
+    if (this.migratingCovers()) return;
+    const confirmed = await this.dialog.confirm({
+      title: 'Move covers to Cloudinary?',
+      message: `${this.countCovers(this.localCoverCount())} will be copied to Cloudinary so the site loads faster. The original files stay on the API server.`,
+      confirmLabel: 'Move covers',
+      danger: false
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.migratingCovers()) return;
+    this.migratingCovers.set(true);
+    this.service.migrateCovers().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.migratingCovers.set(false);
+        // Covers are saved one by one, so even a failed run may have moved some.
+        if (!this.destroyRef.destroyed) this.load();
+      })
+    ).subscribe({
+      next: report => {
+        if (report.failed > 0) {
+          this.toast.show(`${this.countCovers(report.migrated)} moved, ${report.failed} failed. ${report.failures.join(' ')}`, 'error');
+        } else {
+          this.toast.show(`${this.countCovers(report.migrated)} moved to Cloudinary.`);
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        // The interceptor already reports expired sessions and denied access.
+        if (err.status === 401 || err.status === 403) return;
+        this.toast.show(err.error?.message ?? 'Failed to move the covers.', 'error');
+      }
+    });
+  }
+
+  countCovers(count: number): string {
+    return `${count} ${count === 1 ? 'cover' : 'covers'}`;
   }
 
   async remove(project: Project): Promise<void> {

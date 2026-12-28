@@ -7,6 +7,13 @@ import { API_URL } from '../api.config';
 
 const ENDPOINT = `${API_URL}/Projects`;
 
+/** The part of the POST admin/media/migrate report the dashboard shows. */
+export interface CoverMigrationReport {
+  migrated: number;
+  failed: number;
+  failures: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private readonly http = inject(HttpClient);
@@ -79,6 +86,15 @@ export class ProjectService {
     return this.http.post<UploadedImage>(`${API_URL}/upload/image`, form).pipe(
       catchError(err => throwError(() => err))
     );
+  }
+
+  /**
+   * Copies every cover still stored on the API server to Cloudinary and
+   * re-points its project. Safe to repeat: moved covers are skipped and the
+   * original files are kept.
+   */
+  migrateCovers(): Observable<CoverMigrationReport> {
+    return this.http.post<CoverMigrationReport>(`${API_URL}/admin/media/migrate`, null);
   }
 
   /** Refresh a single entry after a PUT (the API returns 204 No Content). */
