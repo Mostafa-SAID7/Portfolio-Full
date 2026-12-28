@@ -60,12 +60,21 @@ export function emptyCredentialDraft(order: number): CredentialDraft {
   };
 }
 
-/** Split a comma/newline separated list into trimmed, non-empty entries. */
-export function toList(value: string): string[] {
+function splitEntries(value: string, separator: RegExp): string[] {
   return value
-    .split(/[\n,]/)
+    .split(separator)
     .map(entry => entry.trim())
     .filter(Boolean);
+}
+
+/** Split a comma/newline separated list into trimmed, non-empty entries. */
+export function toList(value: string): string[] {
+  return splitEntries(value, /[\n,]/);
+}
+
+/** One entry per line. Highlights are sentences, so a comma is part of the text. */
+export function toLines(value: string): string[] {
+  return splitEntries(value, /\n/);
 }
 
 @Component({
@@ -88,6 +97,7 @@ export class CredentialFormComponent {
   readonly tabLabels = CREDENTIAL_TAB_LABELS;
   readonly tabOptions: SelectOptionValue[] = CREDENTIAL_TABS.map(tab => ({ value: tab, label: CREDENTIAL_TAB_LABELS[tab] }));
 
+  /** Limits mirror CredentialValidator in the API. */
   validationError(): string | null {
     const d = this.draft;
     const required: [string, string, number][] = [
@@ -96,8 +106,8 @@ export class CredentialFormComponent {
       ['Title (Arabic)', d.titleAr, 200],
       ['Period (English)', d.periodEn, 100],
       ['Period (Arabic)', d.periodAr, 100],
-      ['Organisation (English)', d.orgEn, 200],
-      ['Organisation (Arabic)', d.orgAr, 200],
+      ['Organisation (English)', d.orgEn, 150],
+      ['Organisation (Arabic)', d.orgAr, 150],
       ['Summary (English)', d.summaryEn, 1000],
       ['Summary (Arabic)', d.summaryAr, 1000]
     ];
@@ -107,10 +117,10 @@ export class CredentialFormComponent {
     }
     if (!Number.isInteger(d.order) || d.order < 0) return 'Display order must be a non-negative integer.';
     if (d.credentialId.length > 100) return 'Credential ID must not exceed 100 characters.';
-    if (d.locationEn.length > 200 || d.locationAr.length > 200) return 'Location must not exceed 200 characters.';
-    if (d.statusEn.length > 100 || d.statusAr.length > 100) return 'Status must not exceed 100 characters.';
-    if (toList(d.highlightsEn).length > 12 || toList(d.highlightsAr).length > 12) {
-      return 'A credential can carry at most 12 highlight points.';
+    if (d.locationEn.length > 150 || d.locationAr.length > 150) return 'Location must not exceed 150 characters.';
+    if (d.statusEn.length > 50 || d.statusAr.length > 50) return 'Status must not exceed 50 characters.';
+    if (toLines(d.highlightsEn).length > 10 || toLines(d.highlightsAr).length > 10) {
+      return 'A credential can carry at most 10 highlight points.';
     }
     if (toList(d.stack).length > 20) return 'A credential can carry at most 20 stack entries.';
     return null;
@@ -137,8 +147,8 @@ export class CredentialFormComponent {
       locationAr: d.locationAr.trim(),
       summaryEn: d.summaryEn.trim(),
       summaryAr: d.summaryAr.trim(),
-      highlightsEn: toList(d.highlightsEn),
-      highlightsAr: toList(d.highlightsAr),
+      highlightsEn: toLines(d.highlightsEn),
+      highlightsAr: toLines(d.highlightsAr),
       stack: toList(d.stack),
       credentialId: d.credentialId.trim() || null,
       statusEn: d.statusEn.trim() || null,
