@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, Github, Linkedin, Sun, Moon, Globe } from "lucide-react";
+import { Menu, X, Sun, Moon, Globe } from "lucide-react";
+import { GithubIcon as Github, LinkedinIcon as Linkedin } from "@/components/ui/BrandIcons";
 import { Link } from "@tanstack/react-router";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";

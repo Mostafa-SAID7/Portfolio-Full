@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink, Github } from "lucide-react";
+import { GithubIcon as Github } from "@/components/ui/BrandIcons";
 import type { Project } from "@/data";
 import { IconLink } from "@/components/ui/IconLink";
 
