@@ -91,8 +91,8 @@
     <!-- Traffic trend -->
     <div class="card-raised p-5">
       <h3 class="mb-4 font-display text-base font-semibold text-ink">Traffic trend</h3>
-      @if (trend().length === 0) {
-        <p class="text-sm text-soft">No trend data for this period.</p>
+      @if (peakViews() === 0) {
+        <p class="text-sm text-soft">No page views in this period yet.</p>
       } @else {
         <svg viewBox="0 0 640 220" class="w-full" role="img" aria-label="Traffic trend chart">
           @for (point of trend(); track point.date; let i = $index) {
