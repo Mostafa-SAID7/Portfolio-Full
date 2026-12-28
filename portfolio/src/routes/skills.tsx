@@ -6,7 +6,7 @@ import { PageIntro } from "@/components/ui/PageIntro";
 import { CtaLink } from "@/components/ui/CtaLink";
 import { CtaBand } from "@/components/ui/CtaBand";
 import { usePortfolioSkillGroups, portfolioSkillGroupsQuery } from "@/lib/content";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicSeo, pageSeo, pageTitle } from "@/lib/seo";
 import { useI18n } from "@/lib/i18n";
 import { SkillCard } from "@/components/skills/SkillCard";
 
@@ -14,12 +14,14 @@ export const Route = createFileRoute("/skills")({
   // Prefetch, not ensure: when the API is down the page still renders and the
   // browser retries, instead of the whole route failing.
   loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(portfolioSkillGroupsQuery),
-  head: () =>
+  head: ({ match }) =>
     pageSeo({
       title: pageTitle("Skills & Stack"),
       description:
         "Full technical skills & stack: .NET 8 Microservices, Clean Architecture, Angular, Next.js, SQL Server, Redis, and Azure DevOps.",
       path: "/skills",
+      lang: match.search.lang,
+      ar: arabicSeo("skills.page.eyebrow", "skills.page.desc"),
     }),
   pendingComponent: PageSkeleton,
   component: SkillsPage,

@@ -491,6 +491,11 @@ const t: Dict = {
   },
 };
 
+/** One dictionary entry in a given language, for code outside React (page heads). */
+export function translate(lang: Lang, key: string): string {
+  return t[key]?.[lang] ?? key;
+}
+
 interface I18nContextValue {
   lang: Lang;
   dir: "ltr" | "rtl";

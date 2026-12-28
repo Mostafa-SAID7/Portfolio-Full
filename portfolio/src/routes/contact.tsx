@@ -4,7 +4,7 @@ import { PageSkeleton } from "@/components/ui/Skeletons";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { Contact } from "@/components/sections/Contact";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicSeo, pageSeo, pageTitle } from "@/lib/seo";
 import { useI18n } from "@/lib/i18n";
 
 interface ContactChannel {
@@ -39,7 +39,14 @@ const DESCRIPTION =
   "Get in touch with Mostafa Samir for marketplace engineering, .NET 8 Microservices, or full-stack web applications.";
 
 export const Route = createFileRoute("/contact")({
-  head: () => pageSeo({ title: pageTitle("Contact"), description: DESCRIPTION, path: "/contact" }),
+  head: ({ match }) =>
+    pageSeo({
+      title: pageTitle("Contact"),
+      description: DESCRIPTION,
+      path: "/contact",
+      lang: match.search.lang,
+      ar: arabicSeo("contact.page.title", "contact.page.desc"),
+    }),
   pendingComponent: PageSkeleton,
   component: ContactPage,
 });
