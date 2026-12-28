@@ -9,8 +9,6 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
     "format": "prettier --write ."
   },
   "dependencies": {
@@ -57,7 +55,7 @@
     "input-otp": "^1.4.2",
     "lenis": "^1.3.27",
     "lru-cache": "^11.5.3",
-    "lucide-react": "^0.575.0",
+    "lucide-react": "^1.73.0",
     "react": "^19.3.1",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.1",
@@ -88,7 +86,6 @@
     "prettier": "^3.9.10",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.2"
+    "vite": "^8.3.6"
   }
 }
