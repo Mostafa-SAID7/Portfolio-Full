@@ -15,6 +15,14 @@ updates:
     ignore:
       - dependency-name: "SixLabors.ImageSharp"
         versions: [">= 3.2.0"]
+      # EF Core and Microsoft.Extensions majors need the net10.0 move first:
+      # these packages ship no net9.0 assets, so a major bump on net9.0 either
+      # does nothing (EF Tools) or restores the netstandard2.0 build against a
+      # 9.0 runtime (Microsoft.Extensions.*). See #147, #151 and #149.
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/dashboard"
