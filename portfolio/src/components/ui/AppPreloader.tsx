@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SITE } from "@/lib/site";
 import { SESSION_KEYS, sessionFlags } from "@/lib/storage";
 
 /** Never flash: once shown, the splash stays up at least this long. */
@@ -144,7 +145,7 @@ export function AppPreloader() {
         </div>
 
         <p className="app-preloader__name">Mostafa Samir</p>
-        <p className="app-preloader__role">Marketplace Systems Architect</p>
+        <p className="app-preloader__role">{SITE.role}</p>
 
         <div className="app-preloader__bar">
           <span style={{ width: `${Math.min(100, progress)}%` }} />

@@ -37,8 +37,9 @@ export function CredentialsCarousel() {
       <div className="container-page">
         <ContentGate query={portfolioCredentialsQuery}>
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:grid-rows-[auto_auto] lg:gap-x-10 lg:gap-y-8">
-            {/* Row 1: heading meta only — the right rail starts below it. */}
-            <div className="min-w-0 lg:col-span-4 lg:col-start-1 lg:row-start-1">
+            {/* Row 1: heading meta only, across the full width: one third is too
+                narrow for "Certifications" at this size. */}
+            <div className="min-w-0 lg:col-span-12 lg:col-start-1 lg:row-start-1">
               <CredentialSlideMeta
                 slide={slide}
                 activeIdx={activeIdx}

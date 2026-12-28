@@ -19,6 +19,7 @@ import {
   asLang,
   I18nProvider,
   langBootstrapScript,
+  langFromAcceptLanguage,
   useI18n,
   type Lang,
 } from "@/lib/i18n";
@@ -102,15 +103,18 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
-// The language cookie is only readable on the server, so the reader is an
+// The language cookie and header are only readable on the server, so the reader is an
 // isomorphic function: erased from the client bundle (returns null there)
 // while the server implementation dynamically imports TanStack's server
 // module so it never enters the client graph (import-protection rules).
-const readLangCookie = createIsomorphicFn()
+const readRequestLang = createIsomorphicFn()
   .server(async (): Promise<Lang | null> => {
     try {
-      const { getCookie } = await import("@tanstack/react-start/server");
-      return asLang(getCookie(LANG_COOKIE));
+      const { getCookie, getRequestHeader } = await import("@tanstack/react-start/server");
+      return (
+        asLang(getCookie(LANG_COOKIE)) ??
+        langFromAcceptLanguage(getRequestHeader("accept-language"))
+      );
     } catch {
       return null;
     }
@@ -122,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // form of the language choice (validateSearch on the root keeps it alive
   // across every client navigation). The loader resolves the SSR language —
   // URL first (a shared link must render in its own language), then the
-  // cookie (returning visitors) — and the serialized value is reused at
+  // cookie (returning visitors), then the browser's language — and the serialized value is reused at
   // hydration, so server and client agree from the first byte.
   validateSearch: (search: Record<string, unknown>): { lang?: Lang } => {
     const lang = asLang(typeof search["lang"] === "string" ? (search["lang"] as string) : null);
@@ -130,7 +134,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   loader: async (): Promise<{ lang: Lang | null }> => {
     if (typeof window !== "undefined") return { lang: null };
-    return { lang: await readLangCookie() };
+    return { lang: await readRequestLang() };
   },
   head: () => ({
     meta: [
@@ -175,6 +179,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 const GOOGLE_FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Caveat:wght@700&family=DM+Sans:wght@400;500;700&family=Oswald:wght@400;600;700&display=swap";
+/**
+ * Loads the web fonts without blocking the first paint: requested as a print
+ * stylesheet, applied to the screen once it is there. This cannot be a React
+ * `onLoad`, which is attached at hydration: a stylesheet that arrived earlier
+ * never fired it, and the page kept its fallback fonts.
+ */
+const webFontsBootstrapScript = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="${GOOGLE_FONTS_URL}";l.media="print";l.onload=function(){l.media="all";};document.head.appendChild(l);})();`;
 const DM_SANS_WOFF2_URL =
   "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2";
 
@@ -223,6 +234,7 @@ function RootShell({ children }: { children: ReactNode }) {
             the Arabic webfont request at 477ms instead of ~55ms. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
         <script dangerouslySetInnerHTML={{ __html: langBootstrapScript }} />
+        <script dangerouslySetInnerHTML={{ __html: webFontsBootstrapScript }} />
         <script dangerouslySetInnerHTML={{ __html: preloaderBootstrapScript }} />
         {/* Without JS nothing ever hydrates to dismiss the SSR-rendered splash,
             so it would cover the page permanently. */}
@@ -252,16 +264,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <link rel="preload" as="style" href={appCss} />
         <link rel="stylesheet" href={appCss} />
 
-        {/* Non-blocking Google Fonts: preload + async stylesheet + noscript fallback */}
-        <link rel="preload" as="style" href={GOOGLE_FONTS_URL} />
-        <link
-          rel="stylesheet"
-          href={GOOGLE_FONTS_URL}
-          media="print"
-          onLoad={(e) => {
-            e.currentTarget.media = "all";
-          }}
-        />
+        {/* Google Fonts: requested by webFontsBootstrapScript; this is the no-JS path. */}
         <noscript>
           <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
         </noscript>

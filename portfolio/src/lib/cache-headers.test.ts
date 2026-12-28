@@ -15,6 +15,14 @@ describe("project detail pages share the /projects/ prefix with the cover images
     expect(cacheControl("/projects/shop", html)).toBe("public, no-cache, must-revalidate");
   });
 
+  it("keeps the languages apart in a shared cache", () => {
+    const response = withCacheHeaders(
+      new Request("https://site.test/projects"),
+      new Response(null, { headers: { "content-type": "text/html; charset=utf-8" } }),
+    );
+    expect(response.headers.get("vary")).toContain("Accept-Language");
+  });
+
   it("does not store the redirect of a legacy link", () => {
     const redirect = { status: 307, headers: { location: "/projects/shop" } };
     expect(cacheControl("/projects/api-1", redirect)).toBeNull();

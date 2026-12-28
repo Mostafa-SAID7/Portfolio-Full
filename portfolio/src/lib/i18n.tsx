@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  startTransition,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouterState } from "@tanstack/react-router";
 
 export type Lang = "en" | "ar";
@@ -553,6 +560,16 @@ export function asLang(value: string | null | undefined): Lang | null {
   return value === "ar" || value === "en" ? value : null;
 }
 
+/**
+ * The language a first visit starts in, before there is a cookie. Reads only
+ * the first entry of `Accept-Language`, because that is `navigator.language`,
+ * which the pre-paint bootstrap script goes by.
+ */
+export function langFromAcceptLanguage(header: string | null | undefined): Lang | null {
+  if (!header) return null;
+  return /^\s*ar(?![a-z])/i.test(header) ? "ar" : "en";
+}
+
 export function I18nProvider({
   children,
   initialLang,
@@ -564,9 +581,8 @@ export function I18nProvider({
   // value is reused in the client's first render — so server and client agree
   // from the very first byte (required because lazy/streamed subtrees like
   // the Footer are re-rendered on the client, where post-hydration state
-  // changes would otherwise produce a hydration mismatch). When there is no
-  // cookie (first ever visit) both sides render "en" and the effect applies
-  // the detected language afterwards, exactly as before.
+  // changes would otherwise produce a hydration mismatch). A first visit
+  // has no cookie, so the server goes by the browser's own language.
   const [lang, setLang] = useState<Lang>(asLang(initialLang) ?? "en");
   // The router's current address — subscribing to it is what keeps `?lang=`
   // alive across client navigations (see the mirror effect below).
@@ -589,7 +605,10 @@ export function I18nProvider({
     // readMigrated also rewrites an old bare-"lang" entry into the namespaced
     // key once, so returning visitors keep their choice across the rename.
     const stored = readMigrated("lang", LEGACY_LOCAL_KEYS.lang);
-    setLang(asLang(stored) ?? readInitialLang());
+    // The server may have rendered another language (saved choice, no cookie).
+    // As a transition, the switch waits for parts of the page that are still
+    // hydrating; done urgently they would hydrate against the wrong text.
+    startTransition(() => setLang(asLang(stored) ?? readInitialLang()));
   }, []);
 
   useEffect(() => {

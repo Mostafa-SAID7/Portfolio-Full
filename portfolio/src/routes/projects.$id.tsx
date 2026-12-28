@@ -29,7 +29,7 @@ import { RelatedProjects } from "@/components/projects/detail/RelatedProjects";
 import { ProjectPager } from "@/components/projects/detail/ProjectPager";
 import { useI18n } from "@/lib/i18n";
 import { useLocalizedContent } from "@/lib/localize";
-import { pageSeo } from "@/lib/seo";
+import { pageSeo, pageTitle } from "@/lib/seo";
 import { SITE, absoluteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/projects/$id")({
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/projects/$id")({
         ],
       };
     }
-    const title = `${project.title} | Marketplace Systems Architect`;
+    const title = pageTitle(project.title);
     const description = project.description;
     const path = `/projects/${params.id}`;
 
