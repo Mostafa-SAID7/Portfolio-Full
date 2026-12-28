@@ -44,6 +44,7 @@ dist/
 !.env.example
 # Dev-only API origin (localhost) — no secrets, committed so dev works out of the box.
 !.env.development
+!portfolio/.env.production
 
 # ---- Misc -------------------------------------------------------------
 *.log

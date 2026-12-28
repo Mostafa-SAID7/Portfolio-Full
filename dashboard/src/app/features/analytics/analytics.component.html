@@ -20,6 +20,7 @@
           <app-date-picker
             [ngModel]="startInput()"
             (ngModelChange)="startInput.set($event)"
+            [max]="endInput() || today"
             inputClass="control-sm"
             placeholder="Start date"
           />
@@ -29,11 +30,13 @@
           <app-date-picker
             [ngModel]="endInput()"
             (ngModelChange)="endInput.set($event)"
+            [min]="startInput()"
+            [max]="today"
             inputClass="control-sm"
             placeholder="End date"
           />
         </div>
-        <button type="button" class="btn-ghost control-sm w-full sm:w-auto" (click)="applyCustom()">Apply</button>
+        <button type="button" class="btn-ghost control-sm w-full sm:w-auto" [disabled]="!rangeValid()" (click)="applyCustom()">Apply</button>
       </div>
     </div>
   </div>
@@ -47,8 +50,8 @@
     />
   }
 
-  <!-- Loading -->
-  @if (loading() && !notConfigured()) {
+  <!-- Loading: only without a report; an earlier one stays on screen below. -->
+  @if (loading() && !report()) {
     <div class="card flex min-h-[280px] items-center justify-center">
       <div class="spinner" role="status" aria-label="Loading analytics"></div>
     </div>
@@ -57,7 +60,9 @@
   <!-- Error -->
   @if (error() && !notConfigured() && !loading()) {
     <app-error-state
-      title="Failed to load analytics"
+      class="block"
+      [compact]="!!overview()?.range?.startDate"
+      [title]="overview()?.range?.startDate ? 'Could not load the new period' : 'Failed to load analytics'"
       [error]="error()"
       retryLabel="Retry loading"
       (retry)="reload(startInput(), endInput())"
@@ -65,21 +70,24 @@
   }
 
   <!-- Report -->
-  @if (report() && !loading() && !notConfigured()) {
+  @if (report() && !notConfigured()) {
+    <p class="text-sm text-soft" role="status">
+      {{ loading() ? 'Loading the new period…' : 'Showing ' + shownRange() }}
+    </p>
+    <div class="space-y-6 transition-opacity" [class.opacity-50]="loading()" [attr.aria-busy]="loading()">
     <!-- KPI cards -->
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       @for (kpi of kpis(); track kpi.label) {
         <div class="card-raised p-4">
           <p class="type-micro text-soft">{{ kpi.label }}</p>
           <p class="mt-1 font-display text-2xl font-semibold text-ink">{{ kpi.value }}</p>
-          <p class="mt-1 text-xs" [class.text-accent-text]="kpi.change.startsWith('+')" [class.text-muted]="kpi.change === '—'">
+          <p class="mt-1 text-xs" [class]="kpi.change.startsWith('+') || kpi.change === 'New' ? 'text-accent-text' : 'text-muted'">
             vs. previous period: {{ kpi.change }}
           </p>
         </div>
       }
     </div>
 
-    @defer (on viewport) {
     <!-- Traffic trend -->
     <div class="card-raised p-5">
       <h3 class="mb-4 font-display text-base font-semibold text-ink">Traffic trend</h3>
@@ -90,15 +98,19 @@
           @for (point of trend(); track point.date; let i = $index) {
             <rect
               [attr.x]="i * 640 / trend().length + 1"
-              [attr.y]="220 - (point.pageViews / maxOf(pageViews()) * 200)"
+              [attr.y]="220 - (point.pageViews / peakViews() * 200)"
               [attr.width]="640 / trend().length - 2"
-              [attr.height]="point.pageViews / maxOf(pageViews()) * 200"
+              [attr.height]="point.pageViews / peakViews() * 200"
               fill="rgb(var(--accent) / 0.55)"
               rx="2"
-            />
+            ><title>{{ day(point.date) }}: {{ point.pageViews }} views, {{ point.users }} users</title></rect>
           }
         </svg>
-        <p class="mt-2 text-xs text-muted">Bars = page views · {{ trend().length }} days</p>
+        <div class="mt-2 flex justify-between gap-3 text-xs text-muted">
+          <span>{{ day(trend()[0].date) }}</span>
+          <span>Page views a day, busiest: {{ peakViews() }}</span>
+          <span>{{ day(trend()[trend().length - 1].date) }}</span>
+        </div>
       }
     </div>
 
@@ -223,13 +235,11 @@
       }
     </div>
 
-    } @placeholder {
-      <div class="card-raised p-5 h-40 animate-pulse"></div>
-    }
     <!-- Footer meta -->
     <p class="text-xs text-muted">
       Last refreshed: {{ generatedAt() }} · GA4 reports are estimates and may lag by up to 48 hours.
       Country data is approximate and never an exact visitor address.
     </p>
+    </div>
   }
 </div>
