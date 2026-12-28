@@ -49,3 +49,6 @@ export function useLocalizedContent(): ContentLocalizer {
  * inside an RTL page, otherwise trailing punctuation jumps to the wrong side.
  */
 export const latinProps = { dir: "ltr" as const, className: "keep-latin" };
+
+/** `latinProps` for text that may be either language: only when it is Latin. */
+export const latinPropsFor = (text: string) => (/\p{Script=Arabic}/u.test(text) ? {} : latinProps);

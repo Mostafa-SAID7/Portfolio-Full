@@ -117,6 +117,16 @@ describe("Arabic content from the API", () => {
   });
 });
 
+describe("Arabic lists saved on their own", () => {
+  it("wins over the English metrics and does not need English badges", async () => {
+    const metricsAr = [{ labelEn: "Orders", labelAr: "طلبات", value: "٩ آلاف" }];
+    vi.stubGlobal("fetch", respond([{ ...API_PROJECT, badgesEn: [], metricsAr }]));
+    const [project] = await (await load()).fetchPortfolioProjects();
+    expect(project?.ar?.badges).toEqual(["جديد"]);
+    expect(project?.ar?.metrics).toEqual([{ label: "طلبات", value: "٩ آلاف" }]);
+  });
+});
+
 describe("resolvePortfolioProject", () => {
   it("treats a literal percent sign as an unknown project, not a crash", async () => {
     const { resolvePortfolioProject } = await load();

@@ -19,6 +19,12 @@ import type { SkillIcon } from "@/data/skills";
 const FETCH_TIMEOUT_MS = typeof window === "undefined" ? 2_000 : 15_000;
 const STALE_TIME_MS = 5 * 60 * 1_000; // 5 min — matches router.tsx defaultOptions
 
+interface ApiMetric {
+  labelEn: string;
+  labelAr: string;
+  value: string;
+}
+
 interface ApiProject {
   id: number;
   slug: string | null;
@@ -46,8 +52,8 @@ interface ApiProject {
   statusAr: string | null;
   badgesEn: string[] | null;
   badgesAr: string[] | null;
-  // One bilingual list despite the "En" suffix.
-  metricsEn: { labelEn: string; labelAr: string; value: string }[] | null;
+  metricsEn: ApiMetric[] | null;
+  metricsAr: ApiMetric[] | null;
   gradient: string | null;
 }
 
@@ -146,7 +152,9 @@ async function getList<T>(path: string): Promise<T[]> {
 
 /** The Arabic side of a project; blank fields are left out so callers can fall back. */
 function toArabicProject(dto: ApiProject): ProjectArabic {
-  const badges = dto.badgesEn?.length ? dto.badgesAr : dto.featured ? ["مميز"] : null;
+  const featuredOnly = dto.featured && !dto.badgesEn?.length;
+  const badges = dto.badgesAr?.length ? dto.badgesAr : featuredOnly ? ["مميز"] : null;
+  const metrics = dto.metricsAr?.length ? dto.metricsAr : dto.metricsEn;
   const ar: ProjectArabic = {};
   if (dto.titleAr) ar.title = dto.titleAr;
   if (dto.descriptionAr) ar.description = dto.descriptionAr;
@@ -156,8 +164,8 @@ function toArabicProject(dto: ApiProject): ProjectArabic {
   if (dto.databaseAr) ar.database = dto.databaseAr;
   if (dto.statusAr) ar.status = dto.statusAr;
   if (badges?.length) ar.badges = badges;
-  if (dto.metricsEn?.length) {
-    ar.metrics = dto.metricsEn.map((m) => ({ label: m.labelAr || m.labelEn, value: m.value }));
+  if (metrics?.length) {
+    ar.metrics = metrics.map((m) => ({ label: m.labelAr || m.labelEn, value: m.value }));
   }
   return ar;
 }

@@ -111,6 +111,7 @@ export function useWelcomeModal(): UseWelcomeModalResult {
   useEffect(() => {
     if (!open) return;
     progress.set(1);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restarts together with the motion value above
     setSeconds(AUTO_CLOSE_MS / 1000);
   }, [open, progress]);
 
@@ -128,6 +129,7 @@ export function useWelcomeModal(): UseWelcomeModalResult {
     if (!open || paused) return;
     const left = progress.get() * AUTO_CLOSE_MS;
     if (left <= 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the countdown ran out while paused
       close();
       return;
     }

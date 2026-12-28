@@ -2,7 +2,7 @@ import { m as motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/data";
 import { Tag } from "@/components/ui/Tag";
 import { useI18n } from "@/lib/i18n";
-import { useLocalizedContent, latinProps } from "@/lib/localize";
+import { useLocalizedContent, latinProps, latinPropsFor } from "@/lib/localize";
 import { layoutTransition } from "@/lib/motion";
 import { ProjectCardImage } from "./ProjectCardImage";
 import { ProjectDetailsLink, ProjectExternalLinks } from "./ProjectLinks";
@@ -57,7 +57,9 @@ export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps)
 
         <div className="flex flex-wrap gap-2">
           <Tag>{projectType(project)}</Tag>
-          {project.client && <Tag {...latinProps}>{projectClient(project)}</Tag>}
+          {project.client && (
+            <Tag {...latinPropsFor(projectClient(project))}>{projectClient(project)}</Tag>
+          )}
         </div>
 
         <TechStackPreview techs={project.tech} />

@@ -43,17 +43,21 @@ export interface ProjectDetailContent {
 
 type Bilingual = readonly [en: string, ar: string];
 
-const typeRole: Record<Project["type"], Bilingual> = {
-  Team: ["Full Stack Engineer (team delivery)", "مهندس Full Stack (ضمن فريق)"],
-  Freelance: ["Lead Developer (end-to-end)", "المطور الرئيسي (من البداية للنهاية)"],
-  Self: ["Solo Engineer & Designer", "مهندس ومصمم منفرد"],
-};
+const typeRole = new Map<string, Bilingual>(
+  Object.entries({
+    Team: ["Full Stack Engineer (team delivery)", "مهندس Full Stack (ضمن فريق)"],
+    Freelance: ["Lead Developer (end-to-end)", "المطور الرئيسي (من البداية للنهاية)"],
+    Self: ["Solo Engineer & Designer", "مهندس ومصمم منفرد"],
+  }),
+);
 
-const typeTeam: Record<Project["type"], Bilingual> = {
-  Team: ["Cross-functional team", "فريق متعدد التخصصات"],
-  Freelance: ["Solo, direct with client", "منفرد، مباشرة مع العميل"],
-  Self: ["Solo project", "مشروع فردي"],
-};
+const typeTeam = new Map<string, Bilingual>(
+  Object.entries({
+    Team: ["Cross-functional team", "فريق متعدد التخصصات"],
+    Freelance: ["Solo, direct with client", "منفرد، مباشرة مع العميل"],
+    Self: ["Solo project", "مشروع فردي"],
+  }),
+);
 
 /** Build detail content exclusively from the API project — no dummy narratives. */
 export function getProjectDetail(project: Project, L: ContentLocalizer): ProjectDetailContent {
@@ -97,9 +101,9 @@ export function getProjectDetail(project: Project, L: ContentLocalizer): Project
     architecture,
     process: [],
     outcomes: L.projectBadges(project),
-    role: say(typeRole[project.type] ?? ["Engineer", "مهندس"]),
+    role: say(typeRole.get(project.type) ?? ["Engineer", "مهندس"]),
     timeline: project.status === "In Progress" ? say(["Ongoing", "مستمر"]) : status || "—",
-    teamSize: say(typeTeam[project.type] ?? ["—", "—"]),
+    teamSize: say(typeTeam.get(project.type) ?? ["—", "—"]),
     platforms: [say(["Web", "ويب"])],
   };
 }

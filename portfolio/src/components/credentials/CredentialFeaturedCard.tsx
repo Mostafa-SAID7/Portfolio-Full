@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { Play } from "lucide-react";
 import type { CredentialItem } from "@/data";
@@ -24,8 +25,6 @@ export function CredentialFeaturedCard({
   detailsLabel,
   index,
 }: CredentialFeaturedCardProps) {
-  const Icon = iconForCredential(item.tab);
-
   return (
     <motion.div
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
@@ -42,7 +41,7 @@ export function CredentialFeaturedCard({
         transition={{ duration: 0.35, ease: EASE }}
         className="mb-6 grid size-16 place-items-center rounded-xl border border-border bg-foreground/15 text-foreground shadow-inner"
       >
-        <Icon className="size-8 text-primary" />
+        {createElement(iconForCredential(item.tab), { className: "size-8 text-primary" })}
       </motion.div>
 
       <h3 className="mb-3 type-h3 text-card-foreground">{item.title[lang]}</h3>

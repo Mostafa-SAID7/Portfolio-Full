@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import {
   Select,
   SelectContent,
@@ -78,8 +79,7 @@ export function SelectField({
   // Radix's SelectProvider calls useMemo internally, which crashes during SSR
   // when React's dispatcher is null. Until hydration the control is rendered
   // as an inert button with the same look, so there is no layout shift.
-  const [isClient, setIsClient] = useState(false);
-  useEffect(() => setIsClient(true), []);
+  const isClient = useHydrated();
 
   const [open, setOpen] = useState(false);
   /*
@@ -127,11 +127,7 @@ export function SelectField({
 
   return (
     <div className={cn("relative", className)}>
-      <label
-        id={labelId}
-        htmlFor={controlId}
-        className={cn(LABEL_CLASS, labelClassName)}
-      >
+      <label id={labelId} htmlFor={controlId} className={cn(LABEL_CLASS, labelClassName)}>
         {label}
       </label>
 

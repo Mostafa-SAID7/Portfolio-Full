@@ -42,7 +42,10 @@ export function CredentialVisuals({ slide, dir, reduce }: CredentialVisualsProps
           transition={
             reduce
               ? { duration: 0.2 }
-              : { x: { type: "spring", stiffness: 480, damping: 44, mass: 0.55 }, opacity: { duration: 0.28, ease: EASE } }
+              : {
+                  x: { type: "spring", stiffness: 480, damping: 44, mass: 0.55 },
+                  opacity: { duration: 0.28, ease: EASE },
+                }
           }
           className="absolute inset-0 grid grid-cols-3 items-center justify-items-center gap-3 p-6 sm:gap-5 sm:p-8"
         >
