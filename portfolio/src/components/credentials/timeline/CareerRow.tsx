@@ -24,18 +24,14 @@ export function CareerRow({ item, icon: Icon, open, reduce, onToggle }: CareerRo
       variants={rowVariants}
       whileHover={reduce || featured ? {} : { y: -3 }}
       transition={{ duration: 0.25, ease: EASE }}
-      className={`overflow-hidden rounded-2xl ${
-        featured
-          ? "bg-foreground text-background shadow-glow"
-          : "border border-border bg-card text-card-foreground shadow-md hover:shadow-lg"
-      }`}
+      className={`overflow-hidden surface-card ${featured ? "bg-foreground text-background" : ""}`}
     >
       <button
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full flex-col gap-4 p-5 text-start sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        className="flex w-full flex-col gap-4 pad-card text-start sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex items-center gap-5 sm:gap-7">
+        <div className="flex items-center gap-4 sm:gap-6">
           <span dir="ltr" className="min-w-10 type-label opacity-80">
             {item.year}
           </span>
@@ -108,7 +104,7 @@ export function CareerRow({ item, icon: Icon, open, reduce, onToggle }: CareerRo
                 )}
                 {item.status && (
                   <span
-                    className={`type-micro rounded-md px-2 py-0.5 ${
+                    className={`type-micro rounded-xl px-3 py-1 ${
                       featured ? "bg-background/20" : "bg-primary/10 text-primary"
                     }`}
                   >
@@ -149,8 +145,8 @@ export function CareerRow({ item, icon: Icon, open, reduce, onToggle }: CareerRo
                   <span
                     key={tech}
                     dir="ltr"
-                    className={`type-micro rounded-lg px-2.5 py-1 ${
-                      featured ? "bg-background/15" : "border border-border bg-foreground/5"
+                    className={`keep-latin tech-chip ${
+                      featured ? "border-background/20 bg-background/15 text-background" : ""
                     }`}
                   >
                     {tech}

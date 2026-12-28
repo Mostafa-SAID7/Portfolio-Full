@@ -27,12 +27,12 @@ export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps
   const L = useLocalizedContent();
 
   return (
-    <aside className="space-y-8 lg:sticky lg:top-24 lg:col-span-4 lg:self-start lg:h-fit">
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
-        <div className="relative p-8 md:p-10">
-          <h3 className="type-h3 mb-10">{tr("project.detail.brief")}</h3>
+    <aside className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start lg:h-fit">
+      <div className="surface-card pad-card">
+        <div>
+          <h2 className="type-h3 mb-6">{tr("project.detail.brief")}</h2>
 
-          <div className="relative z-10 space-y-8">
+          <div className="space-y-5">
             {project.client && (
               <BriefRow icon={Briefcase} label={tr("project.detail.client")}>
                 {L.projectClient(project)}
@@ -66,21 +66,15 @@ export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps
             </BriefRow>
           </div>
 
-          <div className="relative z-10 mt-12 space-y-3">
+          <div className="mt-8 space-y-3">
             {hasLiveSite && (
-              <BriefAction
-                href={project.live}
-                className="bg-primary text-primary-foreground shadow-lg hover:scale-[1.02] hover:shadow-primary/25"
-              >
+              <BriefAction href={project.live} className="btn-accent">
                 <ExternalLink className="size-4" />
                 {tr("project.detail.visit")}
               </BriefAction>
             )}
             {project.github && (
-              <BriefAction
-                href={project.github}
-                className="border border-border bg-foreground/5 text-foreground hover:bg-foreground/10"
-              >
+              <BriefAction href={project.github} className="btn-surface">
                 <Github className="size-4" />
                 {tr("project.detail.source")}
               </BriefAction>
@@ -102,8 +96,8 @@ function BriefRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-4">
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+    <div className="flex items-center gap-4">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <Icon className="size-5" />
       </div>
       <div className="flex flex-col justify-center">
@@ -124,12 +118,7 @@ function BriefAction({
   children: React.ReactNode;
 }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`type-label group inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 transition-all ${className}`}
-    >
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${className} w-full`}>
       {children}
     </a>
   );

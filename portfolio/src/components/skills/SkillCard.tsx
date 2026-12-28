@@ -29,54 +29,30 @@ export function SkillCard({
   const displaySkills = maxSkills ? skills.slice(0, maxSkills) : skills;
   const remainingCount = maxSkills && skills.length > maxSkills ? skills.length - maxSkills : 0;
 
-  if (compact) {
-    return (
-      <div className="bg-card border border-border h-full rounded-2xl p-6 shadow-glow transition-transform hover:-translate-y-1">
-        <h3 className="mb-4 flex items-center gap-3 type-h4">
-          <span className="size-2 rounded-full bg-accent" />
-          {skillGroupTitle(title, titleAr)}
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {displaySkills.map((skill) => (
-            <span
-              key={skill}
-              dir="ltr"
-              className="rounded-xl border border-border bg-foreground/10 px-3 py-1.5 type-body text-foreground/80"
-            >
-              {skill}
-            </span>
-          ))}
-          {remainingCount > 0 && (
-            <span className="rounded-xl px-3 py-1.5 type-body-strong text-accent">
-              +{remainingCount}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  }
+  const Heading = compact ? "h3" : "h2";
 
   return (
-    <div className="surface-card p-8">
-      <div className="mb-6 flex items-center gap-3">
-        {icon && (
-          <div className="grid size-10 place-items-center rounded-xl border border-border bg-foreground/10 text-primary">
-            {createElement(getSkillIcon(icon), { className: "size-5" })}
-          </div>
-        )}
-        <h2 className="type-h3 text-card-foreground">{skillGroupTitle(title, titleAr)}</h2>
+    <div className="surface-card pad-card h-full">
+      <div className="mb-5 flex items-center gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-foreground/10 text-primary">
+          {createElement(getSkillIcon(icon ?? ""), { className: "size-5" })}
+        </div>
+        <Heading className="type-h3 text-card-foreground">
+          {skillGroupTitle(title, titleAr)}
+        </Heading>
       </div>
 
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         {displaySkills.map((skill) => (
-          <span
-            key={skill}
-            dir="ltr"
-            className="rounded-xl border border-border bg-foreground/10 px-4 py-1.5 type-body-strong text-card-foreground shadow-sm"
-          >
+          <span key={skill} dir="ltr" className="keep-latin tech-chip-lg">
             {skill}
           </span>
         ))}
+        {remainingCount > 0 && (
+          <span dir="ltr" className="tech-chip-lg text-primary">
+            +{remainingCount}
+          </span>
+        )}
       </div>
     </div>
   );

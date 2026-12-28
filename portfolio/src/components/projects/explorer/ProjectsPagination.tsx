@@ -10,12 +10,12 @@ interface ProjectsPaginationProps {
 const pageButton = (active: boolean) =>
   `type-label size-10 rounded-xl transition-all ${
     active
-      ? "bg-foreground text-background shadow-md"
+      ? "bg-primary text-primary-foreground"
       : "border border-border bg-foreground/10 text-foreground hover:bg-foreground/20"
   }`;
 
 const stepButton =
-  "type-label inline-flex items-center gap-2 rounded-xl bg-foreground/10 border border-border px-4 py-2 text-foreground transition-all disabled:opacity-40 hover:enabled:bg-foreground/20";
+  "type-label pill-step rounded-xl bg-foreground/10 border border-border text-foreground transition-all disabled:opacity-40 hover:enabled:bg-foreground/20";
 
 /** Numbered pagination for the project results. */
 export function ProjectsPagination({ page, totalPages, onPageChange }: ProjectsPaginationProps) {

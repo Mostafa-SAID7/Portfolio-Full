@@ -30,16 +30,16 @@ export function CredentialFeaturedCard({
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: EASE, delay: reduce ? 0 : 0.08 * index }}
-      className="relative flex h-full min-w-0 flex-col items-center surface-card p-6 text-center sm:p-8"
+      className="relative flex h-full min-w-0 flex-col items-center surface-card pad-card text-center"
     >
-      <span className="mb-6 rounded-xl border border-border bg-foreground/10 px-4 py-1 type-micro text-primary">
+      <span className="mb-6 rounded-xl border border-border bg-foreground/10 px-3 py-1 type-micro text-primary">
         {item.year}
       </span>
 
       <motion.div
         whileHover={reduce ? {} : { rotate: -6, scale: 1.06 }}
         transition={{ duration: 0.35, ease: EASE }}
-        className="mb-6 grid size-16 place-items-center rounded-xl border border-border bg-foreground/15 text-foreground shadow-inner"
+        className="mb-6 grid size-16 place-items-center rounded-xl border border-border bg-foreground/15 text-foreground"
       >
         {createElement(iconForCredential(item.tab), { className: "size-8 text-primary" })}
       </motion.div>
@@ -86,10 +86,7 @@ export function CredentialFeaturedCard({
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {item.stack.map((s) => (
-                <span
-                  key={s}
-                  className="rounded-lg border border-border bg-foreground/10 px-2 py-0.5 type-micro text-primary"
-                >
+                <span key={s} dir="ltr" className="keep-latin tech-chip">
                   {s}
                 </span>
               ))}
@@ -112,7 +109,7 @@ export function CredentialFeaturedCard({
             <Play className="ms-0.5 size-3 fill-primary-foreground text-primary-foreground" />
           </motion.span>
         </span>
-        <span className="type-label text-foreground">{detailsLabel}</span>
+        <span>{detailsLabel}</span>
       </button>
     </motion.div>
   );

@@ -28,7 +28,11 @@ export function SectionHeading({
 
   return (
     <Reveal
-      className={cn("mb-14", centered ? "text-center" : "text-center md:text-start", className)}
+      className={cn(
+        "mb-10 md:mb-12",
+        centered ? "text-center" : "text-center md:text-start",
+        className,
+      )}
     >
       {kicker && (
         <span className="mb-4 inline-block eyebrow-wide type-in text-accent">{kicker}</span>

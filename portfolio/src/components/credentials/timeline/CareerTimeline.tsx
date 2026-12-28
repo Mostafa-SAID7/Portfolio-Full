@@ -32,7 +32,7 @@ export function CareerTimeline({ showCta = true }: CareerTimelineProps = {}) {
 
   return (
     <section id="events" className="section-shell section-y">
-      <div className="container-narrow">
+      <div className="container-page">
         <SectionHeading title={tr("events.title")} description={tr("events.desc")} />
 
         <CareerTabs
@@ -74,12 +74,9 @@ export function CareerTimeline({ showCta = true }: CareerTimelineProps = {}) {
 
         {showCta && (
           <div className="mt-10 flex justify-center">
-            <Link
-              to="/experience"
-              className="type-label inline-flex items-center gap-2 rounded-xl border border-border bg-foreground/5 px-6 py-3 transition-colors hover:bg-foreground/15"
-            >
+            <Link to="/experience" className="btn-accent-outline">
               {tr("events.cta")}
-              <ArrowRight className="size-3.5 rtl:rotate-180" />
+              <ArrowRight className="size-4 rtl:rotate-180" />
             </Link>
           </div>
         )}

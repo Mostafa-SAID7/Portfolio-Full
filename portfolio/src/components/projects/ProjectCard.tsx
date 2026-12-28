@@ -14,10 +14,17 @@ interface ProjectCardProps {
   project: Project;
   index: number;
   view?: ProjectView;
+  /** Load the cover eagerly; only for cards that are above the fold. */
+  priority?: boolean;
 }
 
 /** Project entry — renders as a grid card or delegates to the list row. */
-export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  index,
+  view = "grid",
+  priority = index < 3,
+}: ProjectCardProps) {
   const { tr } = useI18n();
   const { projectTitle, projectDescription, projectType, projectStatus, projectClient } =
     useLocalizedContent();
@@ -36,20 +43,13 @@ export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps)
         delay: reduce ? 0 : Math.min(index, 6) * 0.04,
         layout: layoutTransition(reduce),
       }}
-      className="group relative flex h-full flex-col overflow-hidden surface-card-interactive p-6"
+      className="group relative flex h-full flex-col overflow-hidden surface-card-interactive pad-card"
     >
-      <ProjectCardImage project={project} priority={index < 3} />
+      <ProjectCardImage project={project} priority={priority} />
 
       <div className="flex flex-1 flex-col gap-4 pt-5">
         <header className="min-w-0">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
-            {project.status && (
-              <span className="type-micro shrink-0 rounded-xl bg-primary px-3 py-0.5 text-primary-foreground">
-                {projectStatus(project)}
-              </span>
-            )}
-          </div>
+          <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
           <p className="type-body mt-2 line-clamp-2 text-card-foreground/85">
             {projectDescription(project)}
           </p>
@@ -60,6 +60,7 @@ export function ProjectCard({ project, index, view = "grid" }: ProjectCardProps)
           {project.client && (
             <Tag {...latinPropsFor(projectClient(project))}>{projectClient(project)}</Tag>
           )}
+          {project.status && <Tag>{projectStatus(project)}</Tag>}
         </div>
 
         <TechStackPreview techs={project.tech} />

@@ -16,16 +16,17 @@ export function SkillsPreview() {
 
   return (
     <section id="skills" className="section-shell section-y scroll-mt-24">
-      <div className="container-narrow">
+      <div className="container-page">
         <SectionHeading title={tr("skills.title")} />
 
         <ContentGate query={portfolioSkillGroupsQuery}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             {featured.map((group, i) => (
               <Reveal key={group.title} delay={i * 0.08}>
                 <SkillCard
                   title={group.title}
                   titleAr={group.titleAr}
+                  icon={group.icon}
                   skills={group.skills}
                   compact
                   maxSkills={5}

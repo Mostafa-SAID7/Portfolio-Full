@@ -79,10 +79,10 @@ function ConsentPrompt({ onGrant, onDeny }: { onGrant: () => void; onDeny: () =>
     >
       <p className="type-body text-card-foreground/85">{tr("consent.question")}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-accent type-label" onClick={onGrant}>
+        <button type="button" className="btn-accent" onClick={onGrant}>
           {tr("consent.allow")}
         </button>
-        <button type="button" className="btn-surface type-label" onClick={onDeny}>
+        <button type="button" className="btn-surface" onClick={onDeny}>
           {tr("consent.deny")}
         </button>
       </div>

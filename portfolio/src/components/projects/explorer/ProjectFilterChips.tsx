@@ -24,7 +24,7 @@ export function ProjectFilterChips({ filter, onChange, counts }: ProjectFilterCh
   ];
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2 sm:gap-2.5 py-1">
+    <div className="mb-6 flex flex-wrap items-center gap-2">
       {filters.map(({ value, label }) => (
         <button
           key={value}
@@ -32,13 +32,13 @@ export function ProjectFilterChips({ filter, onChange, counts }: ProjectFilterCh
           aria-pressed={filter === value}
           className={`type-label pill-step rounded-xl transition-all duration-200 ${
             filter === value
-              ? "bg-primary text-primary-foreground shadow-md scale-105"
+              ? "border border-transparent bg-primary text-primary-foreground"
               : "border border-border bg-foreground/10 text-foreground/90 hover:bg-foreground/20"
           }`}
         >
           {label}
           {counts[value] != null && (
-            <span className="type-micro ms-1.5 opacity-80 normal-case" dir="ltr">
+            <span className="type-micro opacity-80 normal-case" dir="ltr">
               ({counts[value]})
             </span>
           )}

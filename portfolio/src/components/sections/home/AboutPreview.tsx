@@ -4,15 +4,18 @@ const portraitWebp = "/images/portrait-cutout.webp";
 const portraitAvif = "/images/portrait-cutout.avif";
 import { PenTyping } from "@/components/ui/PenTyping";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { useI18n } from "@/lib/i18n";
 
 export function AboutPreview() {
+  const { tr } = useI18n();
+
   return (
     <section className="section-shell section-y select-none">
       <div className="container-page">
-        <div className="relative surface-card overflow-hidden p-6 sm:p-10 lg:p-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
-            {/* Left Column (5 cols) */}
-            <div className="lg:col-span-6 flex flex-col justify-center items-start">
+        <div className="relative surface-card overflow-hidden pad-panel">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+            {/* Copy */}
+            <div className="flex flex-col justify-center items-start">
               {/* Logo Prefix */}
               <div className="mb-6">
                 <BrandLogo size="md" variant="foreground" />
@@ -20,32 +23,31 @@ export function AboutPreview() {
 
               {/* Headline */}
               <PenTyping
-                lines={["4+ Years of", "Full Stack Excellence"]}
+                lines={[tr("about.preview.title1"), tr("about.preview.title2")]}
                 className="type-script text-card-foreground mb-4"
               />
 
               {/* Description */}
-              <p className="type-body text-card-foreground/85 mb-6 max-w-sm">
-                Senior Full Stack Engineer specializing in scaling marketplace throughput by 300%
-                using .NET 8, Clean Architecture & Next.js.
+              <p className="type-lead text-card-foreground/85 mb-8 max-w-md">
+                {tr("about.preview.desc")}
               </p>
 
               {/* CTA Buttons */}
-              <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="btn-row sm:justify-start">
                 <Link to="/about" className="group btn-accent">
-                  <span className="type-label">ABOUT ME</span>
+                  {tr("about.preview.cta")}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
                 </Link>
                 <Link to="/projects" className="group btn-surface">
-                  <span className="type-label text-foreground">VIEW CASES</span>
-                  <ArrowRight className="size-4 text-foreground transition-transform group-hover:translate-x-1 rtl:rotate-180" />
+                  {tr("skills.page.projectsCta")}
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
                 </Link>
               </div>
             </div>
 
-            {/* Right Column portrait (7 cols) */}
-            <div className="lg:col-span-6">
-              <div className="relative mx-auto flex w-full max-w-sm sm:max-w-md items-end justify-center overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-primary/20 via-background to-background shadow-[0_25px_60px_rgba(0,0,0,0.45)]">
+            {/* Portrait */}
+            <div>
+              <div className="relative mx-auto flex w-full max-w-sm sm:max-w-md items-end justify-center overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-primary/20 via-background to-background shadow-lift">
                 <div className="pointer-events-none absolute inset-x-6 bottom-0 h-1/2 bg-gradient-to-t from-background to-transparent" />
                 <picture>
                   <source type="image/avif" srcSet={portraitAvif} />
@@ -55,7 +57,7 @@ export function AboutPreview() {
                     width={861}
                     height={768}
                     loading="lazy"
-                    className="relative z-10 w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.45)]"
+                    className="relative z-10 w-full object-contain"
                   />
                 </picture>
               </div>

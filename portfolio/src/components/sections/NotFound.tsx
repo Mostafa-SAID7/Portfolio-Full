@@ -68,7 +68,7 @@ export function NotFound() {
       contained={false}
       padded={false}
       mainRef={ref}
-      className="section-shell nav-offset relative flex flex-col items-center justify-center overflow-hidden"
+      className="section-shell nav-offset pb-16 md:pb-24 relative flex flex-col items-center justify-center overflow-hidden"
     >
       {/* ambient layer */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -184,16 +184,12 @@ export function NotFound() {
           {tr("notFound.desc")}
         </motion.p>
 
-        <motion.div
-          variants={rise}
-          transition={{ duration: 0.5 }}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3"
-        >
+        <motion.div variants={rise} transition={{ duration: 0.5 }} className="mt-8 btn-row">
           <Link to="/" className="btn-accent">
             <Home className="size-4" aria-hidden />
             {tr("notFound.home")}
           </Link>
-          <Link to="/projects" className="btn-accent-outline">
+          <Link to="/projects" className="btn-surface">
             <Search className="size-4" aria-hidden />
             {tr("notFound.projects")}
           </Link>
@@ -221,7 +217,7 @@ export function NotFound() {
             >
               <Link
                 to={item.to}
-                className="nav-label inline-flex rounded-xl border border-border px-4 py-2 text-muted-foreground transition-colors hover:border-[color-mix(in_oklab,var(--accent)_50%,transparent)] hover:text-accent"
+                className="nav-label pill-step rounded-xl border border-border text-muted-foreground transition-colors hover:border-[color-mix(in_oklab,var(--accent)_50%,transparent)] hover:text-accent"
               >
                 {tr(item.key)}
               </Link>

@@ -95,26 +95,26 @@ function ProjectNotFound() {
   const projects = usePortfolioProjects();
 
   return (
-    <PageShell contained={false}>
-      <div className="flex flex-1 flex-col items-center justify-center py-32 text-center">
-        <h1 className="mb-4 type-h1 text-foreground">{tr("project.notFound.title")}</h1>
+    <PageShell>
+      <div className="flex flex-col items-center section-y-lg text-center">
+        <h1 className="mb-8 type-h1 text-foreground">{tr("project.notFound.title")}</h1>
         <CtaLink to="/projects" variant="secondary" withArrow={false}>
           <ArrowLeft className="size-4 rtl:rotate-180" />
           {tr("project.notFound.back")}
         </CtaLink>
 
         {projects.length > 0 && (
-          <div className="mt-10 w-full max-w-2xl text-start">
-            <p className="mb-4 text-center text-sm text-soft">
+          <div className="mt-12 w-full max-w-2xl text-start">
+            <p className="mb-4 text-center type-body text-muted-foreground">
               {tr("project.notFound.suggestions")}
             </p>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {projects.slice(0, 8).map((item) => (
                 <li key={item.id}>
                   <Link
                     to="/projects/$id"
                     params={{ id: item.id }}
-                    className="block rounded-xl border border-line/10 px-4 py-3 text-sm text-ink transition hover:border-accent/40 hover:text-accent"
+                    className="block rounded-xl border border-border bg-card px-4 py-3 type-control text-card-foreground transition-colors hover:border-accent/50 hover:text-accent"
                   >
                     {projectTitle(item)}
                   </Link>
@@ -142,25 +142,25 @@ function ProjectDetail() {
 
   const hasChallengeSolution = Boolean(detail.challenge?.trim() || detail.solution?.trim());
   const hasFeatures = detail.features.length > 0;
-  const hasArchitecture = detail.architecture.length > 0;
+  const hasArchitecture = project.tech.length > 0;
   const hasResponsibilities = detail.responsibilities.length > 0;
   const hasProcess = detail.process.length > 0;
   const hasOutcomes = detail.outcomes.length > 0;
   const hasHighlights = detail.highlights.length > 0;
 
   return (
-    <PageShell contained={false} padded={false} disableOverflowX className="nav-offset pb-24">
+    <PageShell contained={false} padded={false} disableOverflowX className="nav-offset page-gutter">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="container-page page-gutter"
+        className="container-page pt-8"
       >
         <ProjectDetailHeader project={project} />
         {hasHighlights && <ProjectHighlights highlights={detail.highlights} />}
 
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="space-y-20 lg:col-span-8">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="space-y-12 md:space-y-16 lg:col-span-8">
             <ProjectShowcase project={project} />
             <ProjectOverview detail={detail} />
             {hasChallengeSolution && <ProjectChallengeSolution detail={detail} />}

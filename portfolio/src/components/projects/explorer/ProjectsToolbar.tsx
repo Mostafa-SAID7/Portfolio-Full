@@ -34,7 +34,7 @@ export function ProjectsToolbar({
       className="sticky z-20 bleed-gutter mb-5 py-1.5"
       style={{ top: "calc(var(--nav-h, 4.5rem) + 0.25rem)" }}
     >
-      <div className="rounded-2xl bg-card p-2.5 border border-border shadow-glow grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+      <div className="surface-card p-2.5 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
         <div className="relative min-w-0">
           <label htmlFor="project-search" className="sr-only">
             {tr("projects.index.search")}
@@ -46,7 +46,7 @@ export function ProjectsToolbar({
             placeholder={tr("projects.index.searchPlaceholder")}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="h-9 w-full rounded-xl border border-border bg-foreground/10 ps-10 pe-9 type-control text-card-foreground placeholder:text-card-foreground/60 transition-all focus:border-foreground/40 focus:bg-foreground/15 focus:outline-none"
+            className="control-h w-full rounded-xl border border-border bg-foreground/10 ps-10 pe-9 type-control text-card-foreground placeholder:text-card-foreground/60 transition-all focus:border-foreground/40 focus:bg-foreground/15 focus:outline-none"
           />
           {searchQuery && (
             <button
@@ -72,14 +72,14 @@ export function ProjectsToolbar({
               label: tr(option.key),
             }))}
             icon={<ArrowUpDown className="size-4 shrink-0 text-primary" />}
-            triggerClassName="h-9 gap-2 px-3 py-0 shadow-none transition-all hover:bg-foreground/15 focus:ring-0 md:w-44"
+            triggerClassName="h-10 gap-2 px-3 py-0 shadow-none transition-all hover:bg-foreground/15 focus:ring-0 md:w-44"
           />
         </div>
 
         <div
           role="group"
           aria-label={tr("projects.index.viewMode")}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-xl border border-border bg-foreground/10 p-1"
+          className="flex control-h shrink-0 justify-self-start md:justify-self-auto items-center gap-1 rounded-xl border border-border bg-foreground/10 p-1"
         >
           <ViewButton
             active={view === "grid"}
@@ -119,7 +119,7 @@ function ViewButton({
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`inline-flex size-9 items-center justify-center rounded-xl transition-all ${
+      className={`inline-flex size-8 items-center justify-center rounded-xl transition-all ${
         active
           ? "bg-foreground text-background shadow-sm"
           : "text-foreground/70 hover:text-foreground"

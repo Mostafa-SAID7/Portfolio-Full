@@ -27,7 +27,7 @@ export function CredentialVisuals({ slide, dir, reduce }: CredentialVisualsProps
   const offset = reduce ? 0 : dir * 56;
 
   return (
-    <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-border bg-foreground/5 [contain:paint] md:max-w-lg lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:max-w-none lg:self-start">
+    <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-border bg-foreground/5 [contain:paint] md:max-w-lg lg:max-w-none">
       <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-[5/4]">
         {/* Ambient glow so the frame reads as artwork, not as an empty box. */}
         <div
