@@ -751,6 +751,24 @@ namespace PortfolioAPI.UnitTests
         }
 
         [Fact]
+        public void ContactValidator_ShouldFail_WhenEmailExceedsTheColumnLength()
+        {
+            // The Contacts.Email column holds 256 characters.
+            var contact = new Contact
+            {
+                Name = "John",
+                Email = new string('a', 250) + "@example.com",
+                Subject = "Inquiry",
+                Message = "Hello"
+            };
+
+            var result = _contactValidator.Validate(contact);
+
+            result.IsValid.Should().BeFalse();
+            result.Errors.Should().Contain(e => e.PropertyName == "Email");
+        }
+
+        [Fact]
         public void ContactValidator_ShouldFail_WhenSubjectIsEmpty()
         {
             var contact = new Contact { Name = "John", Email = "john@example.com", Subject = "", Message = "Hello" };
