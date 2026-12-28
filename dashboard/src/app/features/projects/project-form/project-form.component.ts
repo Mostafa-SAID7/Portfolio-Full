@@ -215,10 +215,14 @@ export class ProjectFormComponent implements OnInit, OnDestroy {
     );
   }
 
+  loadWebsites(): void {
+    this.websiteService.loadWebsites().pipe(takeUntil(this.stop$)).subscribe({ error: () => undefined });
+  }
+
   ngOnInit(): void {
     // Load websites for the assignment panel.
     if (this.websiteService.websites().length === 0) {
-      this.websiteService.loadWebsites().pipe(takeUntil(this.stop$)).subscribe({ error: () => undefined });
+      this.loadWebsites();
     }
 
     this.route.paramMap.pipe(

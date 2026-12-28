@@ -161,6 +161,8 @@ export class LogsComponent implements OnInit, OnDestroy {
     const intervalMs = parseInt(this.autoRefreshRate, 10) || 0;
     if (intervalMs > 0) {
       this.refreshTimer = setInterval(() => {
+        // Let a slow answer arrive instead of cancelling it on every tick.
+        if (this.entriesSubscription && !this.entriesSubscription.closed) return;
         this.fetchEntries();
       }, intervalMs);
     }

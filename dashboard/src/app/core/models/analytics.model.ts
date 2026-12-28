@@ -17,7 +17,7 @@ export interface AnalyticsOverview {
   engagementRate: number;
   averageEngagementSeconds: number;
   contactConversions: number;
-  previous: AnalyticsOverview;
+  previous: AnalyticsOverview | null;
   generatedAt: string;
 }
 
