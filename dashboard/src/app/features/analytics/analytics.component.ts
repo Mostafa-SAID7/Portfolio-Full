@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { AnalyticsService } from '../../core/services/analytics.service';
-import { AnalyticsReport } from '../../core/models/analytics.model';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { ErrorStateComponent } from '../../shared/error-state.component';
-import { PaginatorComponent } from '../../shared/paginator.component';
 import { DatePickerComponent } from '../../shared/date-picker.component';
 
 type RangePreset = 7 | 28 | 90;
@@ -38,8 +37,17 @@ export class AnalyticsComponent {
   readonly pages = computed(() => this.report()?.pages ?? []);
   readonly devices = computed(() => this.report()?.devices ?? []);
   readonly events = computed(() => this.report()?.events ?? []);
-  /** Page views series, used to scale the trend bars. */
-  readonly pageViews = computed(() => this.trend().map(point => point.pageViews));
+  /** The busiest day, which fills the height of the trend chart. */
+  readonly peakViews = computed(() => Math.max(1, ...this.trend().map(point => point.pageViews)));
+  /** The days the numbers on screen belong to, which may still be the earlier choice. */
+  readonly shownRange = computed(() => {
+    const range = this.overview()?.range;
+    return range?.startDate ? `${this.day(range.startDate)} – ${this.day(range.endDate)}` : '';
+  });
+  readonly today = AnalyticsService.iso(new Date());
+  readonly rangeValid = computed(() =>
+    !!this.startInput() && !!this.endInput() && this.startInput() <= this.endInput());
+  private request?: Subscription;
   readonly generatedAt = computed(() => {
     const r = this.report();
     if (!r) return '';
@@ -51,7 +59,7 @@ export class AnalyticsComponent {
     const range = AnalyticsService.defaultRange();
     this.startInput.set(range.start);
     this.endInput.set(range.end);
-    this.analytics.loadReport(range.start, range.end).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+    this.reload(range.start, range.end);
   }
 
   applyPreset(days: RangePreset): void {
@@ -67,23 +75,28 @@ export class AnalyticsComponent {
   }
 
   applyCustom(): void {
+    if (!this.rangeValid()) return;
     this.preset.set(null);
     this.reload(this.startInput(), this.endInput());
   }
 
   reload(start: string, end: string): void {
-    this.analytics.loadReport(start, end).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+    // Only the latest choice counts: a slower earlier answer must not replace it.
+    this.request?.unsubscribe();
+    this.request = this.analytics.loadReport(start, end).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
   }
 
-  /** Largest value in a series, used to scale the bars of a chart. */
-  maxOf(values: number[]): number {
-    return values.length ? Math.max(...values, 1) : 1;
+  /** "2026-01-05" → "Jan 5, 2026", without shifting the day by the time zone. */
+  day(iso: string): string {
+    const date = new Date(`${iso}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   /** Percentage change vs. the previous period, rounded to one decimal. */
   change(current: number, previous: number): string {
-    if (previous === 0) return current === 0 ? '—' : '+∞';
+    if (previous === 0) return current === 0 ? '—' : 'New';
     const delta = ((current - previous) / previous) * 100;
+    if (Math.abs(delta) < 0.05) return 'No change';
     return `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`;
   }
 

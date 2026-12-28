@@ -95,26 +95,30 @@ namespace PortfolioAPI.Infrastructure.Services
                 {
                     return cached.Report;
                 }
-            }
-            finally
-            {
-                _cacheLock.Release();
-            }
 
-            var report = await BuildReportAsync(options, startDate, endDate, cancellationToken);
+                // Built inside the lock: one report already sends nine requests, and
+                // GA4 rejects more than ten at a time for a property.
+                var report = await BuildReportAsync(options, startDate, endDate, cancellationToken);
 
-            await _cacheLock.WaitAsync(cancellationToken);
-            try
-            {
+                foreach (var expired in _cache.Where(entry => entry.Value.ExpiresAt <= DateTime.UtcNow).Select(entry => entry.Key).ToList())
+                {
+                    _cache.Remove(expired);
+                }
+
                 var ttl = TimeSpan.FromSeconds(Math.Clamp(options.CacheSeconds, 30, 3600));
                 _cache[key] = (DateTime.UtcNow.Add(ttl), report);
+                return report;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException
+                || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                _logger.LogError(ex, "GA4 could not be reached. Provider={Provider}", "GoogleAnalytics4");
+                throw new AnalyticsUnavailableException("Google Analytics did not answer. Try again in a moment.", ex);
             }
             finally
             {
                 _cacheLock.Release();
             }
-
-            return report;
         }
 
         private async Task<AnalyticsReportDto> BuildReportAsync(
@@ -144,11 +148,11 @@ namespace PortfolioAPI.Infrastructure.Services
 
             var overviewTask = RunReportAsync(client, accessToken, options.PropertyId, startDate, endDate,
                 dimensions: Array.Empty<string>(),
-                metrics: new[] { "activeUsers", "newUsers", "totalUsers", "sessions", "screenPageViews", "engagedSessions", "averageSessionDuration" },
+                metrics: new[] { "activeUsers", "newUsers", "totalUsers", "sessions", "screenPageViews", "engagedSessions", "userEngagementDuration" },
                 cancellationToken);
             var previousTask = RunReportAsync(client, accessToken, options.PropertyId, previousStart, previousEnd,
                 dimensions: Array.Empty<string>(),
-                metrics: new[] { "activeUsers", "newUsers", "totalUsers", "sessions", "screenPageViews", "engagedSessions", "averageSessionDuration" },
+                metrics: new[] { "activeUsers", "newUsers", "totalUsers", "sessions", "screenPageViews", "engagedSessions", "userEngagementDuration" },
                 cancellationToken);
             var trendTask = RunReportAsync(client, accessToken, options.PropertyId, startDate, endDate,
                 dimensions: new[] { "date" },
@@ -209,13 +213,7 @@ namespace PortfolioAPI.Infrastructure.Services
 
             report.Overview = overview;
             report.Overview.Previous = previous;
-            report.Trend = trendRows.Select(r => new AnalyticsTrendPointDto
-            {
-                Date = r.Dimensions.ElementAtOrDefault(0) ?? string.Empty,
-                Users = Metric(r, 0),
-                Sessions = Metric(r, 1),
-                PageViews = Metric(r, 2)
-            }).ToList();
+            report.Trend = MapTrend(trendRows, startDate, endDate);
             report.Countries = MapShares(countryRows, 0);
             report.Sources = sourceRows.Select(r => new AnalyticsSourceRowDto
             {
@@ -242,6 +240,33 @@ namespace PortfolioAPI.Infrastructure.Services
             return report;
         }
 
+        /// <summary>
+        /// One point for every day of the period, oldest first. GA4 leaves out days
+        /// without visits and promises no order, which would bend the chart.
+        /// </summary>
+        private static List<AnalyticsTrendPointDto> MapTrend(IReadOnlyList<Row> rows, DateOnly startDate, DateOnly endDate)
+        {
+            var byDay = rows
+                .Where(r => r.Dimensions.Count > 0)
+                .GroupBy(r => r.Dimensions[0])
+                .ToDictionary(g => g.Key, g => g.First());
+
+            return Enumerable.Range(0, endDate.DayNumber - startDate.DayNumber + 1)
+                .Select(startDate.AddDays)
+                .Select(day =>
+                {
+                    byDay.TryGetValue(day.ToString("yyyyMMdd", CultureInfo.InvariantCulture), out var row);
+                    return new AnalyticsTrendPointDto
+                    {
+                        Date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        Users = row is null ? 0 : Metric(row, 0),
+                        Sessions = row is null ? 0 : Metric(row, 1),
+                        PageViews = row is null ? 0 : Metric(row, 2)
+                    };
+                })
+                .ToList();
+        }
+
         private static int CountContactConversions(IReadOnlyList<Row> eventRows) =>
             eventRows
                 .Where(r => string.Equals(r.Dimensions.ElementAtOrDefault(0), "contact_form_submission", StringComparison.Ordinal))
@@ -258,8 +283,11 @@ namespace PortfolioAPI.Infrastructure.Services
             overview.Sessions = MetricAt(metrics, 3);
             overview.PageViews = MetricAt(metrics, 4);
             overview.EngagedSessions = MetricAt(metrics, 5);
-            var average = metrics.Count > 6 ? ParseDouble(metrics[6]) : 0d;
-            overview.AverageEngagementSeconds = average;
+            // GA4's "average engagement time": time in the foreground per active user.
+            var engagedSeconds = metrics.Count > 6 ? ParseDouble(metrics[6]) : 0d;
+            overview.AverageEngagementSeconds = overview.ActiveUsers > 0
+                ? Math.Round(engagedSeconds / overview.ActiveUsers, 1)
+                : 0d;
             overview.EngagementRate = overview.Sessions > 0
                 ? Math.Round(overview.EngagedSessions * 100d / overview.Sessions, 1)
                 : 0d;
@@ -318,6 +346,15 @@ namespace PortfolioAPI.Infrastructure.Services
                 },
                 ["dimensions"] = dimensions.Select(d => new Dictionary<string, object?> { ["name"] = d }).ToArray(),
                 ["metrics"] = metrics.Select(m => new Dictionary<string, object?> { ["name"] = m }).ToArray(),
+                // Largest first: a limited report must drop the small rows, not any rows.
+                ["orderBys"] = new[]
+                {
+                    new Dictionary<string, object?>
+                    {
+                        ["metric"] = new Dictionary<string, object?> { ["metricName"] = metrics[0] },
+                        ["desc"] = true
+                    }
+                },
                 ["keepEmptyRows"] = false
             };
             if (limit.HasValue) payload["limit"] = limit.Value;
@@ -397,8 +434,18 @@ namespace PortfolioAPI.Infrastructure.Services
         private static string CreateAssertion(AnalyticsOptions options)
         {
             using var rsa = RSA.Create();
-            var key = options.PrivateKey.Replace("\\n", "\n");
-            rsa.ImportFromPem(key);
+            // Pasted from the service account file: escaped line breaks, maybe still in quotes.
+            var key = options.PrivateKey.Trim().Trim('"').Replace("\\n", "\n");
+            try
+            {
+                rsa.ImportFromPem(key);
+            }
+            catch (Exception ex) when (ex is ArgumentException or CryptographicException)
+            {
+                // The cause can quote the key, so it is neither logged nor kept.
+                throw new AnalyticsUnavailableException(
+                    "The GA4 private key cannot be read. Copy the whole private_key value from the service account file into Analytics:PrivateKey.");
+            }
 
             var now = DateTimeOffset.UtcNow;
             var header = new Dictionary<string, object> { ["alg"] = "RS256", ["typ"] = "JWT" };

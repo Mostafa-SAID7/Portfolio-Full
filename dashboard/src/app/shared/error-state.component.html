@@ -1,6 +1,6 @@
 @if (compact) {
   <div class="alert-warning flex flex-wrap items-center justify-between gap-3" role="alert">
-    <p>{{ title }}. You are seeing the data loaded earlier.</p>
+    <p>{{ title }}. @if (error) { {{ error }} } You are seeing the data loaded earlier.</p>
     <button type="button" class="btn-ghost control-sm" (click)="retry.emit()">{{ retryLabel }}</button>
   </div>
 } @else {

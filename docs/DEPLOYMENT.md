@@ -65,6 +65,24 @@ Set these in the hosting panel only if you prefer env config (they override the 
 | `Cors__AllowedOrigins` | comma-separated allowed browser origins (only needed for *direct* browser calls, §4) |
 | `Swagger__Enabled` | `true` (default) / `false` to hide `/swagger` |
 
+### Dashboard analytics (Google Analytics 4)
+Two separate parts, and the Analytics page needs both:
+
+1. **The site sends visits**: `VITE_GA_MEASUREMENT_ID` in `portfolio/.env.production`. Only visitors who accept
+   analytics are counted.
+2. **The API reads the reports** with a Google service account:
+   - In Google Cloud, enable the *Google Analytics Data API*, create a service account and download its JSON key.
+   - In GA4, *Admin → Property access management*, add the service account's e-mail as **Viewer**.
+   - On the server, add to `appsettings.Production.json` (never commit it) and restart the API:
+     ```json
+     "Analytics": {
+       "PropertyId": "the numeric property id, not the G- id",
+       "ServiceAccountEmail": "client_email from the JSON key",
+       "PrivateKey": "private_key from the JSON key, kept exactly as it is"
+     }
+     ```
+     `GA4_PROPERTY_ID`, `GA4_SERVICE_ACCOUNT_EMAIL` and `GA4_PRIVATE_KEY` work too.
+
 ### Contact-form email (optional — admin notification)
 `POST /api/v1/public/contact` always succeeds. On success the API *attempts* to email the
 submission to the admin via SMTP and logs a warning if it fails — the submission is never
