@@ -83,7 +83,12 @@ JWT lifetime: `Auth:TokenHours` (default **2** hours — the dashboard clears th
 prompts a re-login when the token expires).
 
 ### Updating the API later
-Re-run the publish command, upload `publish/` again, done. Pending migrations apply automatically
+**From GitHub:** Actions → **Deploy API** → **Run workflow**. It tests, publishes and uploads `main`, then
+waits for `/api/v1/health`. Files that exist only on the server (`appsettings.Production.json`, `App_Data`,
+`logs`) are kept. Set it up once: copy the password from the **Visual Studio access** card (hosting panel →
+Websites → the site → Deploy, with **WebDeploy** enabled) into the repository secret `MONSTERASP_PASSWORD`.
+
+**By hand:** Re-run the publish command, upload `publish/` again, done. Pending migrations apply automatically
 at startup. **Schema changes** require a new migration — never edit an applied migration and never
 use `EnsureCreated`:
 `dotnet ef migrations add <Name> --project PortfolioAPI/src/PortfolioAPI.Infrastructure --startup-project PortfolioAPI/src/PortfolioAPI`
@@ -222,6 +227,7 @@ for its API fetches, in this order:
 | Vercel `403 Blocked by Vercel: @tanstack/... XSS (CVE-2026-102989)` | TanStack Start below the patched release — `package.json` now pins the matched set (`react-start 1.169.3`, `react-router 1.170.45`, `router-plugin 1.168.47`). Always move **all** `@tanstack/*` packages together: a single-package bump causes `MISSING_EXPORT` bundle errors from mismatched `router-core` |
 | Portfolio shows empty content instead of API data | `/api` rewrite missing or API down — `curl https://<domain>/api/v1/health` (the portfolio never falls back to bundled data by design) |
 | Dashboard deep link 404s on Vercel | SPA rewrite missing — must come *after* the `/api` rewrite in `dashboard/vercel.json` |
+| API answers 503 "Site Under Construction" | An upload was interrupted and left `app_offline.htm` in the app folder. Deploy again; deleting the file alone can leave a half-updated app |
 | API 502/500 after upload | `appsettings.Production.json` not uploaded next to `web.config`, or env var missing — check logs for the fail-fast connection-string message |
 | SEO points to lovable.app | `VITE_SITE_URL` not set (build-time) — set it and **redeploy** |
 | Direct API calls blocked in browser | Mixed content (API has no TLS) or origin not in `Cors__AllowedOrigins` — use the proxy rewrite (default) or complete §4 |

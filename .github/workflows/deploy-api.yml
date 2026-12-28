@@ -1,0 +1,96 @@
+name: Deploy API
+
+# Uploads PortfolioAPI to MonsterASP.NET over Web Deploy. Started by hand from
+# the Actions tab. Needs one repository secret: MONSTERASP_PASSWORD, the Web
+# Deploy password from the hosting panel. See docs/DEPLOYMENT.md, section 1.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Two uploads at once would overwrite each other, and cancelling one halfway
+# leaves the site offline.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to MonsterASP.NET
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SITE: site99981
+      HEALTH_URL: http://portfolio-market.runasp.net/api/v1/health
+    steps:
+      - name: Check that the password is set
+        env:
+          DEPLOY_PASSWORD: ${{ secrets.MONSTERASP_PASSWORD }}
+        run: |
+          if (-not $env:DEPLOY_PASSWORD) {
+            Write-Output "::error::Add the repository secret MONSTERASP_PASSWORD first."
+            exit 1
+          }
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Run unit tests
+        run: dotnet test PortfolioAPI/tests/PortfolioAPI.UnitTests/PortfolioAPI.UnitTests.csproj --configuration Release
+
+      - name: Publish
+        run: dotnet publish PortfolioAPI/src/PortfolioAPI/PortfolioAPI.csproj --configuration Release --output publish
+
+      - name: Upload
+        env:
+          DEPLOY_PASSWORD: ${{ secrets.MONSTERASP_PASSWORD }}
+        run: |
+          $msdeploy = "$env:ProgramFiles\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) { choco install webdeploy -y --no-progress }
+
+          $server = "computerName=https://$env:SITE.siteasp.net:8172/msdeploy.axd?site=$env:SITE," +
+            "userName=$env:SITE,password=$env:DEPLOY_PASSWORD,authType=Basic,includeAcls=False"
+          # The host documents -allowUntrusted for its Web Deploy endpoint.
+          $common = "-allowUntrusted", "-retryAttempts:5", "-retryInterval:3000"
+
+          function Invoke-Deploy([string] $what, [string[]] $arguments) {
+            & $msdeploy @arguments @common
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::error::$what failed. The site stays offline until a deploy succeeds."
+              exit 1
+            }
+          }
+
+          # app_offline.htm stops the app, which unlocks its files.
+          $offline = Join-Path $env:RUNNER_TEMP "app_offline.htm"
+          Set-Content $offline "<!doctype html><title>Updating</title><p>The API is being updated.</p>"
+          Invoke-Deploy "Taking the app offline" "-verb:sync",
+            "-source:contentPath=$offline", "-dest:contentPath=$env:SITE/app_offline.htm,$server"
+          Start-Sleep -Seconds 5
+
+          # DoNotDeleteRule keeps what exists only on the server:
+          # appsettings.Production.json, App_Data (uploads) and logs.
+          Invoke-Deploy "The upload" "-verb:sync", "-enableRule:DoNotDeleteRule",
+            "-source:contentPath=$env:GITHUB_WORKSPACE\publish", "-dest:contentPath=$env:SITE,$server"
+
+          Invoke-Deploy "Bringing the app back" "-verb:delete",
+            "-dest:contentPath=$env:SITE/app_offline.htm,$server"
+
+      - name: Wait for the API to answer
+        run: |
+          foreach ($attempt in 1..20) {
+            $response = Invoke-WebRequest $env:HEALTH_URL -SkipHttpErrorCheck -TimeoutSec 60 -ErrorAction SilentlyContinue
+            Write-Output "Attempt ${attempt}: HTTP $($response.StatusCode)"
+            if ($response.StatusCode -eq 200) { exit 0 }
+            Start-Sleep -Seconds 15
+          }
+          Write-Output "::error::The upload finished but the API does not answer. Check logs\stdout on the server."
+          exit 1
