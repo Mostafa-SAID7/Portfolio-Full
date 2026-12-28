@@ -23,6 +23,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # Same net10.0 dependency, one step removed: Serilog.AspNetCore 11 pulls
+      # Microsoft.Extensions.* and System.Text.Json 11 onto the 9.0 runtime and
+      # the test host crashes (#210); Swashbuckle 11 does not compile (#211).
+      - dependency-name: "Serilog.AspNetCore"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Swashbuckle.AspNetCore"
+        update-types: ["version-update:semver-major"]
       # FluentAssertions 8 moved to a commercial licence. 6.x stays Apache 2.0.
       - dependency-name: "FluentAssertions"
         update-types: ["version-update:semver-major"]
