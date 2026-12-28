@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { LogsService } from '../../core/services/logs.service';
 import { LogFileInfo, LogInfoResponse, ParsedLogEntry } from '../../core/models/logs.model';
 import { SelectFieldComponent, SelectOptionValue } from '../../shared/select-field.component';
+import { ToastService } from '../../shared/toast.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
 
 @Component({
@@ -16,6 +17,7 @@ import { PaginatorComponent } from '../../shared/paginator.component';
 })
 export class LogsComponent implements OnInit, OnDestroy {
   private readonly logsService = inject(LogsService);
+  private readonly toast = inject(ToastService);
 
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -101,12 +103,12 @@ export class LogsComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err.message || 'Failed to load log metadata.');
+        this.error.set(err?.error?.message || 'Failed to load log metadata.');
       }
     });
   }
 
-  fetchEntries(): void {
+  fetchEntries(keepPage = false): void {
     // Only the latest filter matters: a slow older answer must not replace it.
     this.entriesSubscription?.unsubscribe();
     this.loading.set(true);
@@ -121,12 +123,14 @@ export class LogsComponent implements OnInit, OnDestroy {
         this.entries.set(res.entries || []);
         this.totalEntries.set(res.totalEntries || 0);
         this.filteredEntries.set(res.filteredEntries || 0);
-        this.page.set(1);
+        // An automatic refresh must not throw the reader back to page 1.
+        const lastPage = Math.max(1, Math.ceil(this.entries().length / this.pageSize()));
+        this.page.set(keepPage ? Math.min(this.page(), lastPage) : 1);
         this.loading.set(false);
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err.message || 'Failed to load log entries.');
+        this.error.set(err?.error?.message || 'Failed to load log entries.');
       }
     });
   }
@@ -163,7 +167,7 @@ export class LogsComponent implements OnInit, OnDestroy {
       this.refreshTimer = setInterval(() => {
         // Let a slow answer arrive instead of cancelling it on every tick.
         if (this.entriesSubscription && !this.entriesSubscription.closed) return;
-        this.fetchEntries();
+        this.fetchEntries(true);
       }, intervalMs);
     }
   }
@@ -179,8 +183,8 @@ export class LogsComponent implements OnInit, OnDestroy {
     const path = this.info()?.currentLogFullPath || this.info()?.logDirectory || '';
     if (path) {
       navigator.clipboard.writeText(path).then(() => {
-        alert('Log path copied to clipboard:\n' + path);
-      });
+        this.toast.show('Log path copied.');
+      }, () => this.toast.show('The browser blocked copying. Select the path and copy it by hand.', 'error'));
     }
   }
 
@@ -196,8 +200,12 @@ export class LogsComponent implements OnInit, OnDestroy {
         // Revoking in the same task can cancel the download in some browsers.
         setTimeout(() => URL.revokeObjectURL(url));
       },
-      error: err => this.error.set(err.message || 'Failed to download the log file.')
+      error: err => this.error.set(err?.error?.message || 'Failed to download the log file.')
     });
+  }
+
+  isFailure(level: string): boolean {
+    return ['error', 'fatal', 'warning'].includes(level?.toLowerCase());
   }
 
   getLevelClass(level: string): string {

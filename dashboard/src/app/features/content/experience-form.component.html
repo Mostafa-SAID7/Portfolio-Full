@@ -2,7 +2,7 @@
   <h3 class="font-display text-lg font-semibold text-ink">{{ editing ? 'Edit experience' : 'New experience' }}</h3>
   <p class="text-sm text-soft">Enter both translations independently. Required fields are marked *.</p>
   @if (error) {
-    <div role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{{ error }}</div>
+    <div role="alert" class="alert-error">{{ error }}</div>
   }
   @if ((submitted || experienceForm.dirty) && validationError(); as message) {
     <p role="alert" class="text-sm text-danger">{{ message }}</p>

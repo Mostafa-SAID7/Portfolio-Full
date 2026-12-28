@@ -1,11 +1,11 @@
 <div class="space-y-6">
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div class="page-header">
     <div>
       <p class="eyebrow mb-2">Site content</p>
-      <h2 class="font-display text-3xl font-semibold tracking-[-0.05em] text-ink">Content</h2>
-      <p class="mt-2 text-sm text-soft">Skills and experience managed through the Portfolio API.</p>
+      <h2 class="page-title">Content</h2>
+      <p class="mt-2 text-sm text-soft">Skills, experience, credentials and project categories.</p>
     </div>
-    <div class="flex items-center gap-1 rounded-xl border border-line/10 bg-surface p-1" role="group" aria-label="Content type">
+    <div class="segmented-group self-start" role="group" aria-label="Content type">
       @for (item of tabs; track item.value) {
         <button type="button" class="segmented" [class.active]="tab() === item.value" [attr.aria-pressed]="tab() === item.value" (click)="selectTab(item.value)">{{ item.label }}</button>
       }
@@ -15,7 +15,7 @@
   @if (tab() === 'categories') {
     <p class="max-w-2xl text-sm leading-6 text-soft">The categories behind the public project filter chips. Renaming a category also updates its projects; a category in use cannot be deleted.</p>
     @if (categoryFormError) {
-      <p role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{{ categoryFormError }}</p>
+      <p role="alert" class="alert-error">{{ categoryFormError }}</p>
     }
     @if (categoryService.loading()) {
       <div class="card flex min-h-[160px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading categories"></div></div>
@@ -40,9 +40,9 @@
       @if (categoryService.categories().length === 0) {
         <app-empty-state icon="tag" title="No categories yet" description="Add your first category above." />
       } @else {
-        <div class="grid gap-3" [attr.aria-busy]="categoriesBusy()">
+        <div class="grid gap-4" [attr.aria-busy]="categoriesBusy()">
           @for (category of categoryService.categories(); track category.id; let first = $first; let last = $last) {
-            <article class="card flex flex-wrap items-center gap-3 p-4">
+            <article class="card flex flex-wrap items-center gap-2 p-5">
               @if (editingCategoryId === category.id) {
                 <form #categoryEditForm="ngForm" class="w-full space-y-3" (ngSubmit)="saveCategory(category, categoryEditForm)" novalidate>
                   <fieldset [disabled]="categoriesBusy()" class="grid gap-3 sm:grid-cols-2">
@@ -61,9 +61,9 @@
                   </div>
                 </form>
               } @else {
-                <div class="min-w-0 flex-1">
+                <div class="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p class="truncate font-semibold text-ink">{{ category.nameEn }}</p>
-                  <p class="text-sm text-soft" lang="ar" dir="rtl">{{ category.nameAr }}</p>
+                  <p class="text-left text-sm text-soft" lang="ar" dir="rtl">{{ category.nameAr }}</p>
                   <p class="text-xs text-muted">Order {{ category.order }} · {{ category.projectCount }} project{{ category.projectCount === 1 ? '' : 's' }}</p>
                 </div>
                 @if (!category.isActive) { <span class="badge-muted">Hidden</span> }
@@ -86,14 +86,14 @@
 
   @if (tab() === 'skills') {
     @if (skillFormError) {
-      <p role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{{ skillFormError }}</p>
+      <p role="alert" class="alert-error">{{ skillFormError }}</p>
     }
     @if (skillService.loading()) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading skills"></div></div>
     } @else if (skillService.error()) {
       <app-error-state title="Failed to load skills" [error]="skillService.error()" (retry)="reload('skills')" />
     } @else {
-      <form #skillCreateForm="ngForm" class="card space-y-4 p-4" (ngSubmit)="addSkill(skillCreateForm)" novalidate [attr.aria-busy]="skillsBusy()">
+      <form #skillCreateForm="ngForm" class="card space-y-4 p-5" (ngSubmit)="addSkill(skillCreateForm)" novalidate [attr.aria-busy]="skillsBusy()">
         <h3 class="font-display text-lg font-semibold text-ink">Add a skill</h3>
         <fieldset [disabled]="skillsBusy()" class="grid gap-3 sm:grid-cols-2">
           <div>
@@ -125,10 +125,10 @@
       } @else {
         @for (group of pagedSkillGroups(); track group.category) {
           <section class="card overflow-hidden" [attr.aria-busy]="skillsBusy()">
-            <div class="border-b border-line/10 px-6 py-4"><h3 class="font-display text-lg font-semibold text-ink">{{ group.category }}</h3></div>
+            <div class="border-b border-line/10 px-5 py-4"><h3 class="font-display text-lg font-semibold text-ink">{{ group.category }}</h3></div>
             <ul class="divide-y divide-line/10">
               @for (skill of group.skills; track skill.id) {
-                <li class="flex flex-wrap items-center gap-4 px-6 py-3.5">
+                <li class="flex flex-wrap items-center gap-3 px-5 py-4">
                   @if (editingSkillId === skill.id && editDraft) {
                     <form #skillEditForm="ngForm" class="min-w-0 flex-1 space-y-3" (ngSubmit)="saveEditSkill(skillEditForm)" novalidate>
                       <fieldset [disabled]="skillsBusy()" class="grid gap-3 sm:grid-cols-2">
@@ -178,13 +178,17 @@
                   } @else {
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-semibold" [class]="skill.isActive ? 'text-ink' : 'text-muted line-through'">{{ skill.nameEn }}</p>
-                      <p class="text-sm text-soft" lang="ar" dir="rtl">{{ skill.nameAr }}</p>
-                      <div class="mt-1.5 h-1.5 w-40 overflow-hidden rounded-full bg-line/10"><div class="h-full rounded-full bg-accent" [style.width.%]="skill.proficiency"></div></div>
+                      <p class="text-left text-sm text-soft" lang="ar" dir="rtl">{{ skill.nameAr }}</p>
+                      <div class="mt-2 flex items-center gap-3">
+                        <div class="h-1.5 w-40 overflow-hidden rounded-full bg-line/10"><div class="h-full rounded-full bg-accent" [style.width.%]="skill.proficiency"></div></div>
+                        <span class="text-xs text-muted">{{ skill.proficiency }}%</span>
+                      </div>
                     </div>
-                    <span class="hidden text-xs text-muted sm:block">{{ skill.proficiency }}%</span>
-                    <button type="button" class="btn-ghost" [disabled]="skillsBusy()" (click)="startEditSkill(skill)">Edit</button>
+                    <div class="flex w-full gap-2 sm:w-auto">
+                      <button type="button" class="btn-ghost" [disabled]="skillsBusy()" (click)="startEditSkill(skill)">Edit</button>
                     <button type="button" class="btn-ghost" [disabled]="skillsBusy()" (click)="toggleSkill(skill)">{{ skill.isActive ? 'Hide' : 'Show' }}</button>
                     <button type="button" class="btn-danger" [disabled]="skillsBusy()" (click)="deleteSkill(skill)" [attr.aria-label]="'Delete ' + skill.nameEn">Delete</button>
+                    </div>
                   }
                 </li>
               }
@@ -196,7 +200,7 @@
     }
   } @else if (tab() === 'experience') {
     @if (experienceError && !experienceFormVisible) {
-      <p role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{{ experienceError }}</p>
+      <p role="alert" class="alert-error">{{ experienceError }}</p>
     }
     @if (experienceService.loading()) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading experience"></div></div>
@@ -204,22 +208,22 @@
       <app-error-state title="Failed to load experience" [error]="experienceService.error()" (retry)="reload('experience')" />
     } @else {
       <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <p class="text-sm text-soft">{{ experienceService.experience().length }} entries — ordered by display order, then start date.</p>
+        <p class="text-sm text-soft">{{ experienceService.experience().length }} entries, ordered by display order, then start date.</p>
         @if (!experienceFormVisible) {
           <button type="button" class="btn-primary" [disabled]="experienceBusy()" (click)="startExperienceCreate()">New experience</button>
         }
       </div>
       @if (experienceFormVisible && expDraft) {
-        <app-experience-form [draft]="expDraft" [editing]="editingExperienceId !== null" [busy]="experienceBusy()" [error]="experienceError" (save)="saveExperience($event)" (cancel)="cancelExperienceForm()" />
+        <app-experience-form class="block" [draft]="expDraft" [editing]="editingExperienceId !== null" [busy]="experienceBusy()" [error]="experienceError" (save)="saveExperience($event)" (cancel)="cancelExperienceForm()" />
       }
       @if (experienceService.experience().length === 0) {
         @if (!experienceFormVisible) {
           <app-empty-state icon="box" title="No experience entries yet" description="Add your first role using New experience." />
         }
       } @else {
-        <div class="space-y-3" [attr.aria-busy]="experienceBusy()">
+        <div class="space-y-4" [attr.aria-busy]="experienceBusy()">
           @for (item of pagedExperience(); track item.id) {
-            <article class="card-raised flex flex-col gap-3 p-5 sm:flex-row sm:items-start">
+            <article class="card flex flex-col gap-3 p-5 sm:flex-row sm:items-start">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="text-sm font-bold text-ink">{{ item.positionEn }}</h3>
@@ -227,12 +231,12 @@
                   @if (!item.isActive) { <span class="badge-muted">Hidden</span> }
                 </div>
                 <p class="mt-0.5 text-sm text-accent-text">{{ item.companyEn }}@if (item.locationEn) { — {{ item.locationEn }} }</p>
-                <p class="text-sm text-soft" lang="ar" dir="rtl">{{ item.positionAr }} · {{ item.companyAr }}@if (item.locationAr) { — {{ item.locationAr }} }</p>
+                <p class="text-sm text-soft text-left" lang="ar" dir="rtl">{{ item.positionAr }} · {{ item.companyAr }}@if (item.locationAr) { — {{ item.locationAr }} }</p>
                 <p class="mt-1 text-xs text-muted">{{ item.startDate.slice(0, 10) | date: 'MMM y' : 'UTC' }} — {{ item.current ? 'Present' : ((item.endDate?.slice(0, 10) | date: 'MMM y' : 'UTC') || '—') }}</p>
                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-soft">{{ item.descriptionEn }}</p>
-                <p class="mt-1 line-clamp-2 text-sm leading-6 text-soft" lang="ar" dir="rtl">{{ item.descriptionAr }}</p>
+                <p class="mt-1 line-clamp-2 text-sm leading-6 text-soft text-left" lang="ar" dir="rtl">{{ item.descriptionAr }}</p>
                 @if (item.technologies.length) {
-                  <div class="mt-2 flex flex-wrap gap-1.5">@for (tech of item.technologies.slice(0, 5); track $index) { <span class="badge-muted">{{ tech }}</span> }</div>
+                  <div class="mt-2 flex flex-wrap gap-1.5">@for (tech of item.technologies.slice(0, 5); track $index) { <span class="chip">{{ tech }}</span> }</div>
                 }
               </div>
               <div class="flex shrink-0 gap-2">
@@ -247,7 +251,7 @@
     }
   } @else if (tab() === 'credentials') {
     @if (credentialError && !credentialFormVisible) {
-      <p role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{{ credentialError }}</p>
+      <p role="alert" class="alert-error">{{ credentialError }}</p>
     }
     @if (credentialService.loading()) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading credentials"></div></div>
@@ -256,23 +260,23 @@
     } @else {
       <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <p class="text-sm text-soft">
-          {{ credentialService.credentials().length }} credentials — these are the Experience, Platforms, Education and Certifications tabs of the public portfolio.
+          {{ credentialService.credentials().length }} credentials for the Experience, Platforms, Education and Certifications tabs of the public portfolio.
         </p>
         @if (!credentialFormVisible) {
           <button type="button" class="btn-primary" [disabled]="credentialsBusy()" (click)="startCredentialCreate()">New credential</button>
         }
       </div>
       @if (credentialFormVisible && credDraft) {
-        <app-credential-form [draft]="credDraft" [editing]="editingCredentialId !== null" [busy]="credentialsBusy()" [error]="credentialError" (save)="saveCredential($event)" (cancel)="cancelCredentialForm()" />
+        <app-credential-form class="block" [draft]="credDraft" [editing]="editingCredentialId !== null" [busy]="credentialsBusy()" [error]="credentialError" (save)="saveCredential($event)" (cancel)="cancelCredentialForm()" />
       }
       @if (credentialService.credentials().length === 0) {
         @if (!credentialFormVisible) {
           <app-empty-state icon="box" title="No credentials yet" description="Add your first credential using New credential." />
         }
       } @else {
-        <div class="space-y-3" [attr.aria-busy]="credentialsBusy()">
+        <div class="space-y-4" [attr.aria-busy]="credentialsBusy()">
           @for (item of pagedCredentials(); track item.id) {
-            <article class="card-raised flex flex-col gap-3 p-5 sm:flex-row sm:items-start">
+            <article class="card flex flex-col gap-3 p-5 sm:flex-row sm:items-start">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="text-sm font-bold text-ink">{{ item.titleEn }}</h3>
@@ -282,12 +286,12 @@
                   @if (!item.isActive) { <span class="badge-muted">Hidden</span> }
                 </div>
                 <p class="mt-0.5 text-sm text-accent-text">{{ item.orgEn }}@if (item.locationEn) { — {{ item.locationEn }} }</p>
-                <p class="text-sm text-soft" lang="ar" dir="rtl">{{ item.titleAr }} · {{ item.orgAr }}@if (item.locationAr) { — {{ item.locationAr }} }</p>
+                <p class="text-sm text-soft text-left" lang="ar" dir="rtl">{{ item.titleAr }} · {{ item.orgAr }}@if (item.locationAr) { — {{ item.locationAr }} }</p>
                 <p class="mt-1 text-xs text-muted">{{ item.periodEn }}@if (item.statusEn) { · {{ item.statusEn }} }@if (item.credentialId) { · {{ item.credentialId }} }</p>
                 <p class="mt-2 line-clamp-2 text-sm leading-6 text-soft">{{ item.summaryEn }}</p>
-                <p class="mt-1 line-clamp-2 text-sm leading-6 text-soft" lang="ar" dir="rtl">{{ item.summaryAr }}</p>
+                <p class="mt-1 line-clamp-2 text-sm leading-6 text-soft text-left" lang="ar" dir="rtl">{{ item.summaryAr }}</p>
                 @if (item.stack.length) {
-                  <div class="mt-2 flex flex-wrap gap-1.5">@for (tech of item.stack.slice(0, 6); track $index) { <span class="badge-muted">{{ tech }}</span> }</div>
+                  <div class="mt-2 flex flex-wrap gap-1.5">@for (tech of item.stack.slice(0, 6); track $index) { <span class="chip">{{ tech }}</span> }</div>
                 }
               </div>
               <div class="flex shrink-0 gap-2">

@@ -1,17 +1,17 @@
 <div class="space-y-6">
   <!-- Page Header -->
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div class="page-header">
     <div>
-      <p class="eyebrow mb-2 text-accent-text">Diagnostics</p>
-      <h2 class="font-display text-3xl font-semibold tracking-[-0.05em] text-ink">Server Production Logs</h2>
-      <p class="mt-2 text-sm text-soft">Diagnostic event stream, exceptions, and live rolling log files</p>
+      <p class="eyebrow mb-2">Diagnostics</p>
+      <h2 class="page-title">Logs</h2>
+      <p class="mt-2 text-sm text-soft">What the API recorded: requests, warnings and errors.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="page-actions">
       <button type="button" class="btn-ghost" (click)="downloadLog()" [disabled]="!selectedFile">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
         </svg>
-        Download Log
+        Download log
       </button>
       <button type="button" class="btn-primary" (click)="fetchEntries()" [disabled]="loading()">
         <svg class="h-4 w-4" [class.animate-spin]="loading()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -23,10 +23,10 @@
   </div>
 
   <!-- Server log path card -->
-  <div class="card p-4 sm:p-5" *ngIf="info()">
+  <div class="card p-5" *ngIf="info()">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="eyebrow text-accent-text">Server Log Path:</span>
+        <span class="eyebrow text-accent-text">Log file</span>
         <code class="rounded bg-line/[0.06] px-2 py-1 font-mono text-xs text-accent-text break-all">
           {{ info()?.currentLogFullPath || info()?.logDirectory }}
         </code>
@@ -35,61 +35,65 @@
         <span>{{ info()?.totalFiles }} log files</span>
         <span>•</span>
         <span>{{ info()?.totalSizeFormatted }} total</span>
-        <button type="button" class="btn-ghost !py-1 !px-2.5 text-xs" (click)="copyLogPath()" title="Copy Full Path">Copy Path</button>
+        <button type="button" class="btn-ghost control-sm" (click)="copyLogPath()" title="Copy the full path">Copy path</button>
       </div>
     </div>
   </div>
 
   <!-- Filters & Controls toolbar card -->
-  <div class="card p-4 sm:p-5">
+  <div class="card p-5">
     <div class="flex flex-wrap items-center gap-3">
       <!-- File Selector using reusable SelectFieldComponent -->
       <div class="w-full sm:w-64">
         <app-select-field
           [options]="fileOptions()"
+          ariaLabel="Log file"
           [ngModel]="selectedFile"
           (ngModelChange)="onFileChange($event)"
           placeholder="Select log file..."
-          inputClass="!py-2 text-xs"
+          inputClass="control-sm"
         />
       </div>
 
       <!-- Level Segmented Buttons -->
-      <div class="flex rounded-xl border border-line/15 bg-line/[0.03] p-1">
-        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'ALL'" (click)="setLevel('ALL')">ALL</button>
-        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'INFO'" (click)="setLevel('INFO')">INFO</button>
-        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'WARN'" (click)="setLevel('WARN')">WARN</button>
-        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'ERROR'" (click)="setLevel('ERROR')">ERROR</button>
+      <div class="segmented-group" role="group" aria-label="Log level">
+        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'ALL'" (click)="setLevel('ALL')" [attr.aria-pressed]="selectedLevel === 'ALL'">All</button>
+        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'INFO'" (click)="setLevel('INFO')" [attr.aria-pressed]="selectedLevel === 'INFO'">Info</button>
+        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'WARN'" (click)="setLevel('WARN')" [attr.aria-pressed]="selectedLevel === 'WARN'">Warnings</button>
+        <button type="button" class="segmented text-xs" [class.active]="selectedLevel === 'ERROR'" (click)="setLevel('ERROR')" [attr.aria-pressed]="selectedLevel === 'ERROR'">Errors</button>
       </div>
 
       <!-- Keyword Search -->
-      <div class="min-w-[200px] flex-1">
+      <div class="min-w-full flex-1 sm:min-w-52">
         <input
           type="search"
-          class="input !py-2 text-xs"
-          placeholder="Filter by keyword, exception, or SourceContext..."
+          class="input control-sm"
+          placeholder="Search the log"
+          aria-label="Search the log"
           [(ngModel)]="searchQuery"
           (input)="onSearchChange()"
         />
       </div>
 
       <!-- Entries Limit Selector using reusable SelectFieldComponent -->
-      <div class="w-36">
+      <div class="min-w-40 flex-1 sm:flex-none">
         <app-select-field
           [options]="limitOptions"
+          ariaLabel="Number of entries"
           [ngModel]="selectedLimit"
           (ngModelChange)="onLimitChange($event)"
-          inputClass="!py-2 text-xs"
+          inputClass="control-sm"
         />
       </div>
 
       <!-- Auto-refresh Selector using reusable SelectFieldComponent -->
-      <div class="w-44">
+      <div class="min-w-44 flex-1 sm:flex-none">
         <app-select-field
           [options]="refreshOptions"
+          ariaLabel="Automatic refresh"
           [ngModel]="autoRefreshRate"
           (ngModelChange)="onAutoRefreshChange($event)"
-          inputClass="!py-2 text-xs"
+          inputClass="control-sm"
         />
       </div>
     </div>
@@ -106,9 +110,9 @@
       <table class="table-custom font-mono text-xs">
         <thead>
           <tr>
-            <th class="w-[170px]">Timestamp</th>
-            <th class="w-[80px]">Level</th>
-            <th class="w-[240px]">Source</th>
+            <th class="sm:w-[170px]">Timestamp</th>
+            <th class="sm:w-[80px]">Level</th>
+            <th class="hidden w-[240px] lg:table-cell">Source</th>
             <th>Message & Details</th>
           </tr>
         </thead>
@@ -119,18 +123,18 @@
             </td>
           </tr>
           <tr *ngFor="let entry of pagedEntries()" class="transition hover:bg-line/[0.03]">
-            <td class="whitespace-nowrap text-muted align-top">{{ entry.timestamp }}</td>
+            <td class="min-w-24 align-top text-muted sm:whitespace-nowrap">{{ entry.timestamp }}</td>
             <td class="align-top">
               <span class="badge" [ngClass]="getLevelClass(entry.level)">
                 {{ entry.levelCode || entry.level }}
               </span>
             </td>
-            <td class="max-w-[240px] truncate text-violet align-top" [title]="entry.sourceContext || ''">
+            <td class="hidden max-w-[240px] truncate align-top text-violet lg:table-cell" [title]="entry.sourceContext || ''">
               {{ entry.sourceContext || '-' }}
             </td>
-            <td class="text-ink align-top break-words font-sans text-xs">
+            <td class="align-top font-sans text-xs text-ink [overflow-wrap:anywhere]">
               <div class="leading-relaxed">{{ entry.message }}</div>
-              <pre *ngIf="entry.exception" class="mt-2 rounded-lg border-l-2 border-danger bg-danger/10 p-3 font-mono text-[11px] text-danger whitespace-pre-wrap break-all">{{ entry.exception }}</pre>
+              <pre *ngIf="entry.exception" class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg border-l-2 p-3 font-mono text-[11px]" [ngClass]="isFailure(entry.level) ? 'border-danger bg-danger/10 text-danger' : 'border-line/20 bg-line/[0.04] text-soft'">{{ entry.exception }}</pre>
             </td>
           </tr>
         </tbody>
@@ -150,6 +154,5 @@
   <!-- Footer status -->
   <div class="flex items-center justify-between text-xs text-muted">
     <span>Showing {{ pageFrom() }}–{{ pageTo() }} of {{ filteredEntries() }} entries ({{ totalEntries() }} total)</span>
-    <span>Portfolio Clean Architecture Logging</span>
   </div>
 </div>

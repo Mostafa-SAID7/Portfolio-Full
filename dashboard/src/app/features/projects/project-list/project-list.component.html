@@ -1,28 +1,11 @@
 <div class="space-y-6">
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div class="page-header">
     <div>
       <p class="eyebrow mb-2">Showcase</p>
-      <h2 class="font-display text-3xl font-semibold tracking-[-0.05em] text-ink">Projects</h2>
-      <p class="mt-2 text-sm text-soft">{{ projectCount() }} projects served by the Portfolio API.</p>
+      <h2 class="page-title">Projects</h2>
+      <p class="mt-2 text-sm text-soft">{{ projectCount() }} projects on the portfolio.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- Website filter dropdown using reusable SelectFieldComponent -->
-      <div class="w-48 shrink-0">
-        <app-select-field
-          [options]="websiteOptions()"
-          [ngModel]="selectedWebsiteSlug()"
-          (ngModelChange)="setWebsiteFilter($event)"
-          placeholder="All websites"
-          inputClass="!py-2.5 text-sm"
-        />
-      </div>
-      <input
-        type="search"
-        [(ngModel)]="queryValue"
-        placeholder="Search projects..."
-        aria-label="Search projects"
-        class="input max-w-[220px] py-2.5"
-      />
+    <div class="page-actions">
       @if (localCoverCount() > 0) {
         <button
           type="button"
@@ -34,8 +17,27 @@
           {{ migratingCovers() ? 'Moving covers…' : 'Move ' + countCovers(localCoverCount()) + ' to Cloudinary' }}
         </button>
       }
-      <a routerLink="/projects/new" class="btn-primary shrink-0"><span class="text-lg leading-none">+</span> New</a>
+      <a routerLink="/projects/new" class="btn-primary shrink-0"><span class="text-lg leading-none">+</span> New project</a>
     </div>
+  </div>
+
+  <div class="flex flex-col gap-3 sm:flex-row">
+    <div class="sm:w-56">
+      <app-select-field
+        [options]="websiteOptions()"
+        [ngModel]="selectedWebsiteSlug()"
+        (ngModelChange)="setWebsiteFilter($event)"
+        ariaLabel="Filter by website"
+        placeholder="All websites"
+      />
+    </div>
+    <input
+      type="search"
+      [(ngModel)]="queryValue"
+      placeholder="Search projects..."
+      aria-label="Search projects"
+      class="input sm:max-w-sm"
+    />
   </div>
 
   @if (service.loading()) {
@@ -68,9 +70,9 @@
       ></app-empty-state>
     }
   } @else {
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
       @for (project of paginatedProjects(); track project.id) {
-        <article class="card-raised flex flex-col overflow-hidden p-0">
+        <article class="card flex flex-col overflow-hidden">
           <!-- Cover: API-owned upload (or legacy image) over the project
                gradient; the letter tile shows through when missing. -->
           <div
@@ -91,10 +93,10 @@
             }
             @if (coverBroken(project)) {
               <span
-                class="badge-danger absolute bottom-2 right-2 z-10"
+                class="badge absolute bottom-3 right-3 z-10 bg-canvas/90 text-danger"
                 title="The cover file is referenced by the database but missing on the server. Upload it again (and keep the App_Data/uploads folder when redeploying the API)."
               >
-                Cover not found — re-upload
+                Cover missing, upload it again
               </span>
             }
           </div>
@@ -109,7 +111,7 @@
               @for (badge of project.badgesEn; track badge) { <span class="badge-muted">{{ badge }}</span> }
               <!-- Website assignment chips -->
               @for (w of (project.websites ?? []); track w.websiteId) {
-                <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400" [title]="w.isPublished ? 'Published on ' + w.websiteName : 'Draft on ' + w.websiteName">
+                <span class="chip chip-site" [title]="w.isPublished ? 'Published on ' + w.websiteName : 'Draft on ' + w.websiteName">
                   @if (!w.isPublished) { <span class="h-1.5 w-1.5 rounded-full bg-current opacity-50"></span> }
                   {{ w.websiteName }}
                 </span>
@@ -120,7 +122,7 @@
               <div class="block min-w-0">
                 <h3 class="truncate font-display text-lg font-semibold tracking-[-0.02em] text-ink">{{ project.titleEn }}</h3>
                 @if (project.clientEn) {
-                  <p class="mt-0.5 truncate text-xs text-muted">Client — {{ project.clientEn }}</p>
+                  <p class="mt-0.5 truncate text-xs text-muted">Client: {{ project.clientEn }}</p>
                 }
               </div>
               <div class="flex shrink-0 gap-1">
@@ -138,7 +140,7 @@
             @if (project.technologies && project.technologies.length) {
               <div class="mt-3 flex flex-wrap gap-1.5">
                 @for (tech of project.technologies.slice(0, 3); track tech) {
-                  <span class="badge-muted">{{ tech }}</span>
+                  <span class="chip">{{ tech }}</span>
                 }
               </div>
             }
@@ -146,12 +148,12 @@
             <div class="mt-auto flex items-center justify-between pt-4 text-xs text-muted">
               <span>{{ project.createdAt | date: 'MMM d, y' }}</span>
               @if (project.liveUrl) {
-                <a [href]="project.liveUrl" target="_blank" rel="noopener" class="font-semibold text-accent-text hover:underline">
-                  Live →
+                <a [href]="project.liveUrl" target="_blank" rel="noopener" class="py-1.5 font-semibold text-accent-text hover:underline">
+                  Open live site
                 </a>
               } @else if (project.githubUrl) {
-                <a [href]="project.githubUrl" target="_blank" rel="noopener" class="font-semibold text-accent-text hover:underline">
-                  Repository →
+                <a [href]="project.githubUrl" target="_blank" rel="noopener" class="py-1.5 font-semibold text-accent-text hover:underline">
+                  Open repository
                 </a>
               }
             </div>

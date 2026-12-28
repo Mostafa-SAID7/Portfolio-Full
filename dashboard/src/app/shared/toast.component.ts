@@ -29,6 +29,13 @@ export class ToastService {
       this.timer = null;
     }, 5000);
   }
+
+  /** Drops a message that no longer applies, e.g. "session expired" after sign-in. */
+  clear(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.stateSignal.set(null);
+  }
 }
 
 @Component({

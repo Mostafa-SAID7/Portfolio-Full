@@ -27,7 +27,7 @@ export class AnalyticsComponent {
   readonly error = this.analytics.error;
   readonly notConfigured = this.analytics.notConfigured;
 
-  readonly preset = signal<RangePreset>(28);
+  readonly preset = signal<RangePreset | null>(28);
   readonly startInput = signal<string>('');
   readonly endInput = signal<string>('');
 
@@ -67,7 +67,7 @@ export class AnalyticsComponent {
   }
 
   applyCustom(): void {
-    this.preset.set(28);
+    this.preset.set(null);
     this.reload(this.startInput(), this.endInput());
   }
 

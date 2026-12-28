@@ -65,4 +65,26 @@ describe('apiErrorInterceptor', () => {
     controller.expectOne('/api/v1/Skills').flush({ message: 'Not permitted' }, { status: 403, statusText: 'Forbidden' });
     expect(toast.show).toHaveBeenCalledWith('Not permitted', 'error');
   });
+
+  describe('timeouts', () => {
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('says that the API was slow, not that it cannot be reached', () => {
+      let message = '';
+      http.get('/api/v1/Projects').subscribe({ error: error => message = error.error.message });
+      controller.expectOne('/api/v1/Projects');
+      jasmine.clock().tick(30_000);
+      expect(message).toContain('too long');
+    });
+
+    it('gives a file upload more time than a normal request', () => {
+      let failed = false;
+      http.post('/api/v1/upload/image', null).subscribe({ error: () => failed = true });
+      const upload = controller.expectOne('/api/v1/upload/image');
+      jasmine.clock().tick(60_000);
+      expect(failed).toBeFalse();
+      upload.flush({});
+    });
+  });
 });

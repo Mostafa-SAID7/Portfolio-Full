@@ -12,6 +12,11 @@ interface LoginResponse {
   user: { id: number; name: string; email: string };
 }
 
+/** Only paths inside the dashboard: a crafted link must not redirect elsewhere. */
+export function safeReturnUrl(url: string | null | undefined): string {
+  return url && /^\/(?![/\\])/.test(url) && !url.startsWith('/auth') ? url : '/dashboard';
+}
+
 /**
  * JWT-backed admin session (issues #12/#1/#6).
  *
@@ -39,7 +44,7 @@ export class AuthService {
    * 429 rate limited, network) propagate to the login form untouched —
    * the API's `message` is rendered verbatim.
    */
-  signIn(username: string, password: string): Observable<LoginResponse> {
+  signIn(username: string, password: string, returnUrl?: string | null): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API_URL}/auth/login`, { username, password }).pipe(
       tap(res => {
         const session: AdminSession = {
@@ -53,15 +58,19 @@ export class AuthService {
         };
         this.sessionSignal.set(session);
         this.storage.set(STORAGE_KEYS.session, JSON.stringify(session));
-        this.router.navigate(['/dashboard']);
+        void this.router.navigateByUrl(safeReturnUrl(returnUrl));
       })
     );
   }
 
   logout(): void {
+    this.clearSession();
+    this.router.navigate(['/auth/login']);
+  }
+
+  private clearSession(): void {
     this.sessionSignal.set(null);
     this.storage.remove(STORAGE_KEYS.session);
-    this.router.navigate(['/auth/login']);
   }
 
   /**
@@ -73,7 +82,14 @@ export class AuthService {
     if (this.sessionSignal() === null) {
       return; // Already signed out (e.g., the failed request WAS the login attempt).
     }
-    this.logout();
+    // While a page is still opening, router.url is the previous address ('/'
+    // after a reload), so ask the navigation in progress first.
+    const navigation = this.router.getCurrentNavigation();
+    const returnUrl = navigation ? this.router.serializeUrl(navigation.extractedUrl) : this.router.url;
+    this.clearSession();
+    void this.router.navigate(['/auth/login'], {
+      queryParams: safeReturnUrl(returnUrl) === '/dashboard' ? {} : { returnUrl }
+    });
   }
 
   initials(): string {
