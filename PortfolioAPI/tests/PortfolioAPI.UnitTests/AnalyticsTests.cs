@@ -60,6 +60,17 @@ namespace PortfolioAPI.UnitTests
             report.Overview.AverageEngagementSeconds.Should().Be(30);
         }
 
+        [Theory]
+        [InlineData("42", "42")]
+        [InlineData("", null)]
+        public async Task GetReport_CoversOnlyTheChosenStream(string streamId, string? expected)
+        {
+            var ga4 = new FakeGa4();
+            await CreateService(ga4, streamId: streamId).GetReportAsync(Start, End);
+
+            ga4.Streams.Should().HaveCount(9).And.OnlyContain(stream => stream == expected);
+        }
+
         [Fact]
         public async Task GetReport_TwoReportsNeverRunAtTheSameTime()
         {
@@ -107,13 +118,14 @@ namespace PortfolioAPI.UnitTests
             response.Result.Should().BeOfType<BadRequestObjectResult>();
         }
 
-        private static AnalyticsReportingService CreateService(FakeGa4 ga4, string? privateKey = null)
+        private static AnalyticsReportingService CreateService(FakeGa4 ga4, string? privateKey = null, string streamId = "")
         {
             using var rsa = RSA.Create(2048);
             var options = new Mock<IOptionsMonitor<AnalyticsOptions>>();
             options.SetupGet(o => o.CurrentValue).Returns(new AnalyticsOptions
             {
                 PropertyId = "1",
+                StreamId = streamId,
                 ServiceAccountEmail = "test@example.com",
                 PrivateKey = privateKey ?? rsa.ExportPkcs8PrivateKeyPem()
             });
@@ -129,6 +141,7 @@ namespace PortfolioAPI.UnitTests
             private int _requests;
             public int Requests => _requests;
             public Exception? Failure { get; init; }
+            public System.Collections.Concurrent.ConcurrentBag<string?> Streams { get; } = new();
 
             protected override async Task<HttpResponseMessage> SendAsync(
                 HttpRequestMessage request, CancellationToken cancellationToken)
@@ -141,6 +154,9 @@ namespace PortfolioAPI.UnitTests
                 }
 
                 using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+                Streams.Add(body.RootElement.TryGetProperty("dimensionFilter", out var filter)
+                    ? filter.GetProperty("filter").GetProperty("stringFilter").GetProperty("value").GetString()
+                    : null);
                 var dimensions = body.RootElement.GetProperty("dimensions").EnumerateArray()
                     .Select(d => d.GetProperty("name").GetString()).ToList();
                 if (dimensions.Count == 0)

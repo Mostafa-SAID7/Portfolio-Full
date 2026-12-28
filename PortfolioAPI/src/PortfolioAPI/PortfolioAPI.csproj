@@ -42,8 +42,9 @@
        hundred MB. Publish only what the hosts use: IIS and the Linux container. -->
   <Target Name="TrimSkiaSharpNativeFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
+      <!-- [^a-z]: the separator is / or \ depending on the build machine. -->
       <_SkiaNative Include="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'libSkiaSharp'" />
-      <_SkiaNativeKept Include="@(_SkiaNative)" Condition="'%(Extension)' != '.pdb' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '^(runtimes[\/](win-x64|win-x86|linux-x64|linux-arm64)[\/].*|libSkiaSharp\.(dll|so))$'))" />
+      <_SkiaNativeKept Include="@(_SkiaNative)" Condition="'%(Extension)' != '.pdb' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '^(runtimes[^a-z](win-x64|win-x86|linux-x64|linux-arm64)[^a-z].*|libSkiaSharp\.(dll|so))$'))" />
       <ResolvedFileToPublish Remove="@(_SkiaNative)" />
       <ResolvedFileToPublish Include="@(_SkiaNativeKept)" />
     </ItemGroup>
