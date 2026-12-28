@@ -89,6 +89,19 @@ jobs:
             exit 1
           }
 
+      # Optional. Without the secret the server keeps its own settings.
+      - name: Add the Cloudinary settings
+        env:
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
+        run: |
+          try {
+            ./.github/scripts/cloudinary-settings.ps1 $env:CLOUDINARY_URL publish/App_Data/keys/cloudinary.txt
+          }
+          catch {
+            Write-Output "::error::$($_.Exception.Message)"
+            exit 1
+          }
+
       - name: Upload
         env:
           DEPLOY_SECRET: ${{ secrets.MONSTERASP_PASSWORD }}
