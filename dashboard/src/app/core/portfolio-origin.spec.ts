@@ -1,6 +1,11 @@
-import { isApiHostedImage, isCloudinaryImage, resolvePortfolioImage } from './portfolio-origin';
+import { isApiHostedImage, isCloudinaryImage, portfolioOrigin, resolvePortfolioImage } from './portfolio-origin';
 
 describe('portfolio-origin image resolution', () => {
+  it('points at the public site in production — the dashboard is a separate deployment', () => {
+    expect(portfolioOrigin(false)).toBe('https://portfolio-market.vercel.app');
+    expect(portfolioOrigin(true)).toBe('http://localhost:5173');
+  });
+
   describe('resolvePortfolioImage', () => {
     it('returns a Cloudinary URL untouched — the CDN owns resizing', () => {
       const cloudinary = 'https://res.cloudinary.com/demo/image/upload/v1737500000/portfolio/projects/haxel/cover.webp';

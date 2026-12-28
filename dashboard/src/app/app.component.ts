@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, afterRenderEffect, Component, ElementRef, HostListener, computed, inject, isDevMode, signal, PLATFORM_ID, DestroyRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, afterRenderEffect, Component, ElementRef, HostListener, computed, inject, signal, PLATFORM_ID, DestroyRef, viewChild } from '@angular/core';
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, interval, map, startWith } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { PORTFOLIO_ORIGIN } from './core/portfolio-origin';
 import { AuthService } from './core/services/auth.service';
 import { ContactService } from './core/services/contact.service';
 import { ApiInstanceService } from './core/services/api-instance.service';
@@ -53,8 +54,8 @@ export class AppComponent {
   readonly currentTheme = this.themeService.theme;
   readonly unreadCount = this.contactService.unreadCount;
 
-  /** "View portfolio" target: the main frontend (dev server in dev, same origin in prod). */
-  readonly portfolioUrl = isDevMode() ? 'http://localhost:5173' : '/';
+  /** "View portfolio" target: the main frontend (dev server in dev, public site in prod). */
+  readonly portfolioUrl = PORTFOLIO_ORIGIN;
 
   readonly drawerOpen = signal(false);
   /** Breakpoint flag: true when the viewport is at the lg (desktop) width. */
