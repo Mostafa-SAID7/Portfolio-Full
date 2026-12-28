@@ -73,7 +73,9 @@ Two separate parts, and the Analytics page needs both:
 2. **The API reads the reports** with a Google service account:
    - In Google Cloud, enable the *Google Analytics Data API*, create a service account and download its JSON key.
    - In GA4, *Admin → Property access management*, add the service account's e-mail as **Viewer**.
-   - On the server, add to `appsettings.Production.json` (never commit it) and restart the API:
+   - Add two repository secrets, then run **Deploy API**, which puts them on the server:
+     `GA4_PROPERTY_ID` (the numeric property id, not the G- id) and `GA4_SERVICE_ACCOUNT_JSON` (the whole JSON key file).
+   - Or, by hand, add to `appsettings.Production.json` on the server (never commit it) and restart the API:
      ```json
      "Analytics": {
        "PropertyId": "the numeric property id, not the G- id",
