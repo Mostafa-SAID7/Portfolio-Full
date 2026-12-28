@@ -2,6 +2,9 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { categoryAr, projectStatusAr, projectTypeAr, skillGroupAr } from "@/data/ar";
 import type { Project } from "@/data";
 
+/** The dashboard stores one word; on its own ("Self") it reads oddly on a page. */
+const TYPE_LABELS: Record<string, string> = { Team: "Team project", Self: "Personal project" };
+
 /**
  * Content localisation. Arabic pages show, in order: the Arabic text written in
  * the dashboard, the built-in label for well-known English values, then the
@@ -25,8 +28,10 @@ export function contentLocalizer(lang: Lang) {
     pick: (en: string, arabic?: string) => text(en, arabic),
     projectTitle: (p: Project) => text(p.title, p.ar?.title),
     projectDescription: (p: Project) => text(p.description, p.ar?.description),
+    projectFeatures: (p: Project) => (ar && p.ar?.features) || p.features || [],
     projectCategory: (p: Project) => text(p.category, p.ar?.category, categoryAr),
-    projectType: (p: Project) => text(p.type, p.ar?.type, projectTypeAr),
+    projectType: (p: Project) =>
+      text(ar ? p.type : (TYPE_LABELS[p.type] ?? p.type), p.ar?.type, projectTypeAr),
     projectStatus: (p: Project) => text(p.status ?? "", p.ar?.status, projectStatusAr),
     projectClient: (p: Project) => text(p.client ?? "", p.ar?.client),
     projectDatabase: (p: Project) => text(p.database ?? "", p.ar?.database),

@@ -1,38 +1,42 @@
-import { m as motion } from "framer-motion";
 import type { Project } from "@/data";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { IMAGE_SIZES } from "@/lib/image";
+import { useLocalizedContent } from "@/lib/localize";
+import { linkHost } from "@/lib/project-text";
 
-const WINDOW_DOTS = ["#ff5f57", "#febc2e", "#28c840"];
-
-/** Browser-window framed hero screenshot. */
+/** The cover in a browser frame, with the site's real address in the bar. */
 export function ProjectShowcase({ project }: { project: Project }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.8, delay: 0.2 }}
-      className="group relative overflow-hidden surface-card"
-    >
-      <div className="flex h-10 items-center gap-2 border-b border-border bg-foreground/5 px-6">
-        {WINDOW_DOTS.map((color) => (
-          <div key={color} className="size-3 rounded-full" style={{ backgroundColor: color }} />
-        ))}
-      </div>
+  const { projectTitle } = useLocalizedContent();
+  const host = linkHost(project.live);
 
-      <div className="relative aspect-[16/10]">
-        <SmartImage
-          src={project.image}
-          alt={`${project.title} showcase`}
-          width={1280}
-          height={800}
-          sizes={IMAGE_SIZES.hero}
-          priority
-          fallbackStyle={project.gradient}
-          className="absolute inset-0 size-full"
-          imgClassName="object-top transition-transform duration-700 ease-out group-hover:scale-105"
-        />
+  return (
+    <figure className="overflow-hidden surface-card">
+      <div
+        dir="ltr"
+        className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-foreground/5 px-4 sm:px-6"
+      >
+        <div aria-hidden className="flex gap-2">
+          <span className="size-3 rounded-full bg-foreground/20" />
+          <span className="size-3 rounded-full bg-foreground/20" />
+          <span className="size-3 rounded-full bg-foreground/20" />
+        </div>
+        {host && (
+          <span className="keep-latin type-meta max-w-[14rem] truncate rounded-full bg-background px-4 py-1 text-foreground/70 sm:max-w-none">
+            {host}
+          </span>
+        )}
       </div>
-    </motion.div>
+      <SmartImage
+        src={project.image}
+        alt={projectTitle(project)}
+        width={1280}
+        height={720}
+        sizes={IMAGE_SIZES.hero}
+        priority
+        fallbackStyle={project.gradient}
+        className="aspect-[16/10] w-full lg:aspect-video"
+        imgClassName="absolute inset-0 object-top"
+      />
+    </figure>
   );
 }

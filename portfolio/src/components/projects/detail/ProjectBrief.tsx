@@ -1,125 +1,42 @@
-import {
-  Briefcase,
-  CalendarCheck,
-  Database,
-  ExternalLink,
-  Globe,
-  MonitorSmartphone,
-  UserCog,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import { GithubIcon as Github } from "@/components/ui/BrandIcons";
 import type { Project } from "@/data";
-import type { ProjectDetailContent } from "@/data/project-details";
+import { ProjectStatus, useProjectStatus } from "@/components/projects/ProjectStatus";
+import { Tag } from "@/components/ui/Tag";
 import { useI18n } from "@/lib/i18n";
 import { useLocalizedContent } from "@/lib/localize";
 
-interface ProjectBriefProps {
-  project: Project;
-  detail: ProjectDetailContent;
-  hasLiveSite: boolean;
-}
-
-/** Sticky sidebar summarising the engagement and linking out. */
-export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps) {
+/** Sticky summary of the work. Shows only what the dashboard really holds. */
+export function ProjectBrief({ project }: { project: Project }) {
   const { tr } = useI18n();
   const L = useLocalizedContent();
+  const status = useProjectStatus(project);
+  const badges = L.projectBadges(project);
+
+  const rows = [
+    { label: tr("project.detail.client"), value: L.projectClient(project) },
+    { label: tr("project.detail.type"), value: L.projectType(project) },
+    { label: tr("project.detail.category"), value: L.projectCategory(project) },
+    { label: tr("project.detail.db"), value: L.projectDatabase(project) },
+    { label: tr("project.detail.status"), value: status && <ProjectStatus project={project} /> },
+  ].filter((row) => row.value);
 
   return (
-    <aside className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start lg:h-fit">
-      <div className="surface-card pad-card">
-        <div>
-          <h2 className="type-h3 mb-6">{tr("project.detail.brief")}</h2>
-
-          <div className="space-y-5">
-            {project.client && (
-              <BriefRow icon={Briefcase} label={tr("project.detail.client")}>
-                {L.projectClient(project)}
-              </BriefRow>
-            )}
-
-            <BriefRow icon={UserCog} label={tr("project.detail.role")}>
-              {detail.role}
-            </BriefRow>
-
-            <BriefRow icon={Users} label={tr("project.detail.team")}>
-              {detail.teamSize}
-            </BriefRow>
-
-            {project.database && (
-              <BriefRow icon={Database} label={tr("project.detail.db")}>
-                {L.projectDatabase(project)}
-              </BriefRow>
-            )}
-
-            <BriefRow icon={CalendarCheck} label={tr("project.detail.timeline")}>
-              {detail.timeline}
-            </BriefRow>
-
-            <BriefRow icon={MonitorSmartphone} label={tr("project.detail.platforms")}>
-              {detail.platforms.join(" · ")}
-            </BriefRow>
-
-            <BriefRow icon={Globe} label={tr("project.detail.status")}>
-              {hasLiveSite ? tr("project.detail.status.live") : tr("project.detail.status.local")}
-            </BriefRow>
+    <aside className="surface-card pad-card lg:sticky lg:top-24 lg:col-span-5 lg:self-start xl:col-span-4 xl:col-start-9">
+      <h2 className="type-h3 mb-3">{tr("project.detail.brief")}</h2>
+      <dl className="divide-y divide-border">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-6 py-3">
+            <dt className="type-body-sm text-muted-foreground">{row.label}</dt>
+            <dd className="type-control text-end text-card-foreground">{row.value}</dd>
           </div>
-
-          <div className="mt-8 space-y-3">
-            {hasLiveSite && (
-              <BriefAction href={project.live} className="btn-accent">
-                <ExternalLink className="size-4" />
-                {tr("project.detail.visit")}
-              </BriefAction>
-            )}
-            {project.github && (
-              <BriefAction href={project.github} className="btn-surface">
-                <Github className="size-4" />
-                {tr("project.detail.source")}
-              </BriefAction>
-            )}
-          </div>
+        ))}
+      </dl>
+      {badges.length > 0 && (
+        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+          {badges.map((badge) => (
+            <Tag key={badge}>{badge}</Tag>
+          ))}
         </div>
-      </div>
+      )}
     </aside>
-  );
-}
-
-function BriefRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-4">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <Icon className="size-5" />
-      </div>
-      <div className="flex flex-col justify-center">
-        <div className="type-micro mb-0.5 text-muted-foreground">{label}</div>
-        <div className="type-body-strong text-foreground">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function BriefAction({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`${className} w-full`}>
-      {children}
-    </a>
   );
 }

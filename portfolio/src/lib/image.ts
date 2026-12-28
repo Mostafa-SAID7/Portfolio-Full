@@ -166,7 +166,7 @@ export const IMAGE_SIZES = {
   /** 3-up card grid capped at a 6xl container. */
   card: "(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw",
   /** Narrow thumbnail in the list view. */
-  thumb: "(min-width: 640px) 220px, 100vw",
+  thumb: "(min-width: 640px) 280px, 100vw",
   /** Full-bleed project hero. */
-  hero: "100vw",
+  hero: "(min-width: 1280px) 1200px, 100vw",
 } as const;

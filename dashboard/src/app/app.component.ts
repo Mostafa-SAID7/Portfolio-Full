@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, afterRenderEffect, Component, ElementRef, HostListener, computed, inject, signal, PLATFORM_ID, DestroyRef, viewChild } from '@angular/core';
-import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Injector, afterNextRender, afterRenderEffect, Component, ElementRef, HostListener, computed, effect, inject, linkedSignal, signal, untracked, PLATFORM_ID, DestroyRef, viewChild } from '@angular/core';
+import { CommonModule, DOCUMENT, Location, isPlatformBrowser } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, interval, map, startWith } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { PORTFOLIO_ORIGIN } from './core/portfolio-origin';
 import { AuthService } from './core/services/auth.service';
+import { AdminUser } from './core/models/user.model';
 import { ContactService } from './core/services/contact.service';
 import { ApiInstanceService } from './core/services/api-instance.service';
 import { ThemeService } from './core/services/theme.service';
@@ -37,9 +38,12 @@ export class AppComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly location = inject(Location);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly sidebar = viewChild<ElementRef<HTMLElement>>('sidebar');
   private readonly drawerTrigger = viewChild<ElementRef<HTMLButtonElement>>('drawerTrigger');
+  private readonly mainContent = viewChild.required<ElementRef<HTMLElement>>('mainContent');
   private previousFocus: HTMLElement | null = null;
   private previousBodyOverflow: string | null = null;
   private drawerWasActive = false;
@@ -50,7 +54,17 @@ export class AppComponent {
   }
 
   readonly isAuthenticated = this.authService.isAuthenticated;
-  readonly currentUser = this.authService.currentUser;
+  /**
+   * Whether the sidebar and header are on screen. It follows the page, not the
+   * session: signing in or out changes the session first and the page a moment
+   * later, and the shell must never frame the login form in between.
+   */
+  readonly shellVisible = signal(this.isAuthenticated());
+  /** The signed-in user, kept through sign-out until the shell is gone. */
+  readonly currentUser = linkedSignal<AdminUser | null, AdminUser | null>({
+    source: this.authService.currentUser,
+    computation: (user, previous) => user ?? previous?.value ?? null
+  });
   readonly currentTheme = this.themeService.theme;
   readonly unreadCount = this.contactService.unreadCount;
 
@@ -128,7 +142,8 @@ export class AppComponent {
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
       map((event: NavigationEnd) => this.pageTitleFromUrl(event.urlAfterRedirects)),
-      startWith(this.pageTitleFromUrl(this.router.url)),
+      // router.url is still '/' while the first page opens.
+      startWith(this.pageTitleFromUrl(this.location.path())),
     ),
     { initialValue: 'Overview' },
   );
@@ -142,7 +157,7 @@ export class AppComponent {
     if (path.startsWith('/content')) return 'Content';
     if (path.startsWith('/analytics')) return 'Analytics';
     if (path.startsWith('/logs')) return 'Logs';
-    return path === '/' || path.startsWith('/dashboard') ? 'Overview' : 'Page not found';
+    return path === '' || path === '/' || path.startsWith('/auth') || path.startsWith('/dashboard') ? 'Overview' : 'Page not found';
   }
 
   private readonly clockTick = toSignal(interval(60_000).pipe(map(tick => tick + 1)), { initialValue: 0 });
@@ -164,9 +179,22 @@ export class AppComponent {
       this.confirmDialog.settle(false);
     });
 
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(event => {
+      const visible = this.isAuthenticated() && !event.urlAfterRedirects.startsWith('/auth');
+      const justSignedIn = visible && !this.shellVisible();
+      this.shellVisible.set(visible);
+      // The login form took the focus with it; continue from the opened page.
+      if (justSignedIn) {
+        afterNextRender(() => this.mainContent().nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+      }
+    });
+
     // Focus only after inert bindings and the conditional shell have rendered.
     afterRenderEffect(() => {
-      const authenticated = this.isAuthenticated();
+      const authenticated = this.shellVisible();
       if (!authenticated && this.drawerOpen()) this.closeDrawer();
       const active = authenticated && this.drawerOpen() && !this.isDesktop();
       const sidebar = this.sidebar()?.nativeElement;
@@ -204,14 +232,19 @@ export class AppComponent {
       });
     }
 
-    // Keep the unread badge warm even before visiting /messages.
-    if (this.isAuthenticated()) {
-      this.contactService.loadUnreadCount().subscribe({ error: () => undefined });
-    }
+    // Keep the unread badge warm on every page, from startup or from sign-in.
+    effect(() => {
+      if (!this.isAuthenticated()) return;
+      untracked(() => this.contactService.loadUnreadCount().subscribe({ error: () => undefined }));
+    });
   }
 
-  /** Initials signal delegated directly — no extra method call per CD cycle (fix for DASHBOARD-M1). */
-  readonly initials = computed(() => this.authService.initials());
+  readonly initials = computed(() => (this.currentUser()?.name ?? 'Admin')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0].toUpperCase())
+    .join(''));
 
   toggleTheme(): void {
     this.themeService.toggleTheme();
@@ -224,7 +257,7 @@ export class AppComponent {
   }
 
   toggleDrawer(): void {
-    if (!this.isAuthenticated() || this.isDesktop()) return;
+    if (!this.shellVisible() || this.isDesktop()) return;
     if (this.drawerOpen()) {
       this.closeDrawer();
       return;

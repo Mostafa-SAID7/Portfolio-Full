@@ -118,6 +118,22 @@ describe("Arabic content from the API", () => {
 });
 
 describe("Arabic lists saved on their own", () => {
+  it("splits bullet lines into features in each language", async () => {
+    vi.stubGlobal(
+      "fetch",
+      respond([
+        { ...API_PROJECT, descriptionEn: "Store.\n• Search", descriptionAr: "متجر.\n• بحث" },
+      ]),
+    );
+    const { fetchPortfolioProjects } = await load();
+    const [project] = await fetchPortfolioProjects();
+    expect(project).toMatchObject({
+      description: "Store.",
+      features: ["Search"],
+      ar: { description: "متجر.", features: ["بحث"] },
+    });
+  });
+
   it("wins over the English metrics and does not need English badges", async () => {
     const metricsAr = [{ labelEn: "Orders", labelAr: "طلبات", value: "٩ آلاف" }];
     vi.stubGlobal("fetch", respond([{ ...API_PROJECT, badgesEn: [], metricsAr }]));

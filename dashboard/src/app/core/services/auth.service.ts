@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, from, map, switchMap, tap, throwError } from 'rxjs';
 import { AdminSession, AdminUser } from '../models/user.model';
 import { API_URL } from '../api.config';
 import { BrowserStorage, STORAGE_KEYS } from './storage.service';
@@ -42,7 +42,8 @@ export class AuthService {
   /**
    * Real backend sign-in. Errors (401 invalid credentials, 503 unconfigured,
    * 429 rate limited, network) propagate to the login form untouched —
-   * the API's `message` is rendered verbatim.
+   * the API's `message` is rendered verbatim. The result arrives once the page
+   * is open, so the form stays busy instead of offering "Sign in" again.
    */
   signIn(username: string, password: string, returnUrl?: string | null): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API_URL}/auth/login`, { username, password }).pipe(
@@ -58,8 +59,14 @@ export class AuthService {
         };
         this.sessionSignal.set(session);
         this.storage.set(STORAGE_KEYS.session, JSON.stringify(session));
-        void this.router.navigateByUrl(safeReturnUrl(returnUrl));
-      })
+      }),
+      switchMap(res => from(this.router.navigateByUrl(safeReturnUrl(returnUrl))).pipe(
+        map(() => res),
+        catchError((cause: unknown) => throwError(() => ({
+          cause,
+          error: { message: 'You are signed in, but the page did not load. Check your connection and reload.' }
+        })))
+      ))
     );
   }
 
@@ -90,20 +97,6 @@ export class AuthService {
     void this.router.navigate(['/auth/login'], {
       queryParams: safeReturnUrl(returnUrl) === '/dashboard' ? {} : { returnUrl }
     });
-  }
-
-  initials(): string {
-    const name = this.userSignalName();
-    return name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(part => part[0].toUpperCase())
-      .join('');
-  }
-
-  private userSignalName(): string {
-    return this.sessionSignal()?.user?.name ?? 'Admin';
   }
 
   private restoreSession(): AdminSession | null {

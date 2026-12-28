@@ -6,24 +6,14 @@ import {
   resolvePortfolioProject,
   usePortfolioProjects,
 } from "@/lib/content";
-import { getProjectDetail, getRelatedProjects } from "@/data/project-details";
+import { getRelatedProjects } from "@/data/project-details";
 import { PageShell } from "@/components/layout/PageShell";
 import { CtaLink } from "@/components/ui/CtaLink";
 import { ProjectDetailSkeleton } from "@/components/ui/Skeletons";
 import { ProjectDetailHeader } from "@/components/projects/detail/ProjectDetailHeader";
-import { ProjectHighlights } from "@/components/projects/detail/ProjectHighlights";
 import { ProjectShowcase } from "@/components/projects/detail/ProjectShowcase";
-import {
-  ProjectChallengeSolution,
-  ProjectFeatures,
-  ProjectOverview,
-} from "@/components/projects/detail/ProjectNarrative";
-import {
-  ProjectArchitecture,
-  ProjectOutcomes,
-  ProjectProcess,
-  ProjectResponsibilities,
-} from "@/components/projects/detail/ProjectDelivery";
+import { ProjectFacts } from "@/components/projects/detail/ProjectFacts";
+import { ProjectContent } from "@/components/projects/detail/ProjectContent";
 import { ProjectBrief } from "@/components/projects/detail/ProjectBrief";
 import { RelatedProjects } from "@/components/projects/detail/RelatedProjects";
 import { ProjectPager } from "@/components/projects/detail/ProjectPager";
@@ -130,23 +120,12 @@ function ProjectNotFound() {
 
 function ProjectDetail() {
   const { project } = Route.useLoaderData();
-  const L = useLocalizedContent();
   const projects = usePortfolioProjects();
-  const detail = getProjectDetail(project, L);
   const related = getRelatedProjects(project, projects);
 
-  const hasLiveSite = project.live !== "#";
   const index = projects.findIndex((item) => item.id === project.id);
   const nextProject = projects[index + 1] ?? null;
   const prevProject = index > 0 ? (projects[index - 1] ?? null) : null;
-
-  const hasChallengeSolution = Boolean(detail.challenge?.trim() || detail.solution?.trim());
-  const hasFeatures = detail.features.length > 0;
-  const hasArchitecture = project.tech.length > 0;
-  const hasResponsibilities = detail.responsibilities.length > 0;
-  const hasProcess = detail.process.length > 0;
-  const hasOutcomes = detail.outcomes.length > 0;
-  const hasHighlights = detail.highlights.length > 0;
 
   return (
     <PageShell contained={false} padded={false} disableOverflowX className="nav-offset page-gutter">
@@ -157,21 +136,12 @@ function ProjectDetail() {
         className="container-page pt-8"
       >
         <ProjectDetailHeader project={project} />
-        {hasHighlights && <ProjectHighlights highlights={detail.highlights} />}
+        <ProjectShowcase project={project} />
+        <ProjectFacts project={project} />
 
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
-          <div className="space-y-12 md:space-y-16 lg:col-span-8">
-            <ProjectShowcase project={project} />
-            <ProjectOverview detail={detail} />
-            {hasChallengeSolution && <ProjectChallengeSolution detail={detail} />}
-            {hasFeatures && <ProjectFeatures detail={detail} />}
-            {hasArchitecture && <ProjectArchitecture techs={project.tech} detail={detail} />}
-            {hasResponsibilities && <ProjectResponsibilities detail={detail} />}
-            {hasProcess && <ProjectProcess detail={detail} />}
-            {hasOutcomes && <ProjectOutcomes detail={detail} />}
-          </div>
-
-          <ProjectBrief project={project} detail={detail} hasLiveSite={hasLiveSite} />
+        <div className="mt-12 grid grid-cols-1 gap-10 md:mt-16 lg:grid-cols-12">
+          <ProjectContent project={project} />
+          <ProjectBrief project={project} />
         </div>
 
         <RelatedProjects projects={related} />

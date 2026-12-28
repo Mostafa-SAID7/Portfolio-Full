@@ -18,9 +18,8 @@
     </div>
   </section>
 
-  @if (loading()) {
-    <p class="text-sm text-muted" role="status">Refreshing dashboard data…</p>
-  }
+  <!-- Announced only: the placeholders below show it, without moving the page. -->
+  <p class="sr-only" role="status">{{ loading() ? 'Loading dashboard data…' : '' }}</p>
   @for (source of sources; track source.label) {
     @if (source.service.error()) {
       <app-error-state [title]="'Could not load ' + source.label.toLowerCase()" [error]="source.service.error()" (retry)="source.retry()" />
@@ -32,9 +31,17 @@
         <div class="card p-4 sm:p-5">
           <div class="mb-4 flex items-center justify-between">
             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent-text" [innerHTML]="stat.icon"></span>
-            <span class="hidden text-[11px] font-semibold text-muted sm:inline">{{ stat.hint }}</span>
+            @if (stat.pending) {
+              <span class="skeleton hidden h-3 w-16 sm:block"></span>
+            } @else {
+              <span class="hidden text-[11px] font-semibold text-muted sm:inline">{{ stat.hint }}</span>
+            }
           </div>
-          <p class="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">{{ stat.value }}</p>
+          @if (stat.pending) {
+            <div class="flex h-9 items-center"><span class="skeleton h-7 w-12"></span></div>
+          } @else {
+            <p class="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">{{ stat.value }}</p>
+          }
           <p class="mt-1 text-xs text-soft">{{ stat.label }}</p>
         </div>
       }
@@ -47,20 +54,30 @@
         <div class="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center">
           <div
             class="flex h-32 w-32 shrink-0 items-center justify-center rounded-full p-2.5"
-            [style.background]="'conic-gradient(rgb(var(--accent)) ' + (healthUnavailable() ? 0 : healthScore()) + '%, rgb(var(--accent) / 0.15) 0)'"
+            [style.background]="'conic-gradient(rgb(var(--accent)) ' + (healthPending() || healthUnavailable() ? 0 : healthScore()) + '%, rgb(var(--accent) / 0.15) 0)'"
           >
             <div class="flex h-full w-full flex-col items-center justify-center rounded-full bg-surface text-center">
-              <strong class="font-display text-3xl font-semibold text-ink">{{ healthUnavailable() ? '—' : healthScore() + '%' }}</strong>
-              <span class="block text-[11px] font-semibold text-muted">{{ healthUnavailable() ? 'unavailable' : 'complete' }}</span>
+              @if (healthPending()) {
+                <span class="skeleton h-7 w-16"></span>
+              } @else {
+                <strong class="font-display text-3xl font-semibold text-ink">{{ healthUnavailable() ? '—' : healthScore() + '%' }}</strong>
+                <span class="block text-[11px] font-semibold text-muted">{{ healthUnavailable() ? 'unavailable' : 'complete' }}</span>
+              }
             </div>
           </div>
           <div>
             <p class="eyebrow mb-2 text-accent-text">Portfolio health</p>
             <h3 class="font-display text-2xl font-semibold tracking-[-0.04em] text-ink">
-              {{ healthUnavailable() ? 'Portfolio health is unavailable.' : healthMessage() }}
+              {{ healthPending() ? 'Checking your content…' : healthUnavailable() ? 'Portfolio health is unavailable.' : healthMessage() }}
             </h3>
-            @if (healthUnavailable()) {
-              <p class="mt-3 text-sm text-muted">Wait for the content services or retry the unavailable requests above.</p>
+            @if (healthPending()) {
+              <div class="mt-4 space-y-1.5" aria-hidden="true">
+                @for (item of healthChecks(); track item.label) {
+                  <div class="flex h-4 items-center"><span class="skeleton h-3 w-48"></span></div>
+                }
+              </div>
+            } @else if (healthUnavailable()) {
+              <p class="mt-3 text-sm text-muted">Retry the requests that failed above.</p>
             } @else {
             <ul class="mt-4 space-y-1.5">
               @for (item of healthChecks(); track item.label) {
@@ -81,19 +98,19 @@
         <dl class="space-y-4">
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Visible skills</dt>
-            <dd class="text-sm font-bold text-ink">{{ skillService.loading() ? '…' : skillService.error() ? '—' : visibleSkills() + ' / ' + skillCount() }}</dd>
+            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillService.error() ? '—' : visibleSkills() + ' / ' + skillCount() }} }</dd>
           </div>
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Skill categories</dt>
-            <dd class="text-sm font-bold text-ink">{{ skillService.loading() ? '…' : skillService.error() ? '—' : skillCategories() }}</dd>
+            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillService.error() ? '—' : skillCategories() }} }</dd>
           </div>
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Current role</dt>
-            <dd class="max-w-[55%] truncate text-right text-sm font-bold text-ink">{{ experienceService.loading() ? '…' : currentRole() }}</dd>
+            <dd class="max-w-[55%] truncate text-right text-sm font-bold text-ink">@if (experiencePending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ currentRole() }} }</dd>
           </div>
           <div class="flex items-center justify-between">
             <dt class="text-sm text-soft">Featured projects</dt>
-            <dd class="text-sm font-bold text-ink">{{ projectService.loading() ? '…' : projectService.error() ? '—' : featuredCount() + ' / ' + projectCount() }}</dd>
+            <dd class="text-sm font-bold text-ink">@if (projectsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ projectService.error() ? '—' : featuredCount() + ' / ' + projectCount() }} }</dd>
           </div>
         </dl>
         <a routerLink="/content" class="btn-ghost mt-6 w-full">Manage content</a>
@@ -113,8 +130,8 @@
             View inbox
           </a>
         </div>
-        @if (contactService.loading()) {
-          <p class="p-6 text-sm text-muted" role="status">Loading messages…</p>
+        @if (messagesPending()) {
+          <ng-container [ngTemplateOutlet]="placeholderRows" />
         } @else if (contactService.error()) {
           <p class="p-6 text-sm text-muted">Message data is unavailable until the request succeeds.</p>
         } @else if (recentMessages().length === 0) {
@@ -154,8 +171,8 @@
             All projects
           </a>
         </div>
-        @if (projectService.loading()) {
-          <p class="p-6 text-sm text-muted" role="status">Loading projects…</p>
+        @if (projectsPending()) {
+          <ng-container [ngTemplateOutlet]="placeholderRows" />
         } @else if (projectService.error()) {
           <p class="p-6 text-sm text-muted">Project data is unavailable until the request succeeds.</p>
         } @else if (recentProjects().length === 0) {
@@ -191,4 +208,15 @@
     } @placeholder {
       <div class="card h-40 animate-pulse"></div>
     }
+
+  <ng-template #placeholderRows>
+    <div class="divide-y divide-line/10" aria-hidden="true">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="space-y-2 px-6 py-4">
+          <span class="skeleton block h-5 w-2/5"></span>
+          <span class="skeleton block h-4 w-3/4"></span>
+        </div>
+      }
+    </div>
+  </ng-template>
 </div>

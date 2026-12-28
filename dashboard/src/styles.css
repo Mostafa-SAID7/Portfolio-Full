@@ -505,3 +505,34 @@
     @apply pointer-events-auto opacity-100;
   }
 }
+
+/* ---------------- Page changes (router view transitions) ----------------
+   The old page leaves at once and the new one fades in. The browser default
+   blends both, which prints the login form through the opened dashboard. */
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-new(*) {
+  animation: page-in 160ms ease-out;
+}
+@media (min-width: 1024px) {
+  .sidebar {
+    view-transition-name: app-sidebar;
+  }
+  /* The sidebar is the same on every page, so it stays still. */
+  ::view-transition-group(app-sidebar),
+  ::view-transition-new(app-sidebar) {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
