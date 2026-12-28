@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
+  useHydrated,
   useRouter,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { createIsomorphicFn } from "@tanstack/react-start";
@@ -21,7 +22,6 @@ import {
   useI18n,
   type Lang,
 } from "@/lib/i18n";
-import { GTM_CONTAINER_ID } from "@/lib/analytics";
 import { MotionProvider } from "@/lib/motion-provider";
 import { useSmoothScroll } from "@/lib/smooth-scroll";
 import { PageSkeleton } from "@/components/ui/Skeletons";
@@ -40,7 +40,7 @@ const NotFoundScreen = lazy(() =>
 // AppErrorBoundary imports 9 lucide icons — lazy-load so they are never
 // evaluated unless an actual error occurs (never on the happy path).
 const AppErrorBoundaryLazy = lazy(() =>
-  import("@/components/ui/AppErrorBoundary").then((m) => ({ default: m.AppErrorBoundary }))
+  import("@/components/ui/AppErrorBoundary").then((m) => ({ default: m.AppErrorBoundary })),
 );
 
 function NotFoundComponent() {
@@ -88,9 +88,16 @@ function ArabicFonts() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+  const router = useRouter();
+  // `reset` alone only re-renders: a failed loader keeps its error until the
+  // router runs it again.
+  const retry = () => {
+    void router.invalidate().finally(reset);
+  };
+
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <AppErrorBoundaryLazy error={error} reset={reset} />
+      <AppErrorBoundaryLazy error={error} reset={retry} />
     </Suspense>
   );
 }
@@ -262,18 +269,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
-        {/* GTM noscript fallback for visitors without JavaScript. */}
-        {GTM_CONTAINER_ID ? (
-          <noscript>
-            <iframe
-              src={`https://www.googletagmanager.com/ns.html?id=${GTM_CONTAINER_ID}`}
-              height="0"
-              width="0"
-              style={{ display: "none", visibility: "hidden" }}
-              title="gtm"
-            />
-          </noscript>
-        ) : null}
         {children}
         <Scripts />
       </body>
@@ -294,8 +289,7 @@ function RootComponent() {
   const ssrLang = search?.lang ?? (loaderData ? ((loaderData.lang ?? null) as Lang | null) : null);
   useSmoothScroll();
   // Overlay chrome is mounted after hydration so it never blocks first paint.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
   return (
     <QueryClientProvider client={queryClient}>

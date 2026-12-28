@@ -478,7 +478,9 @@ namespace PortfolioAPI.Application.Services
                 return Result<IEnumerable<ProjectWebsiteDto>>.NotFound($"Project with id {projectId} was not found.");
             }
 
-            var existingAssignments = (await _unitOfWork.ProjectWebsites.FindAsync(pw => pw.ProjectId == projectId)).ToList();
+            // The project is loaded with its tracked assignments. Querying them again
+            // returns untracked copies with the same keys, which EF refuses to attach.
+            var existingAssignments = project.ProjectWebsites?.ToList() ?? new List<ProjectWebsite>();
             var newIds = (dto.Websites ?? new()).Select(a => a.WebsiteId).ToHashSet();
 
             foreach (var existing in existingAssignments.Where(e => !newIds.Contains(e.WebsiteId)))

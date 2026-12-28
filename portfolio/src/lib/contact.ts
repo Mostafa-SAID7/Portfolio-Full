@@ -47,8 +47,7 @@ export const SUBJECT_MAX_LENGTH = 200;
 
 export function isContactSubjectOption(value: unknown): value is ContactSubjectOption {
   return (
-    typeof value === "string" &&
-    (CONTACT_SUBJECT_OPTIONS as readonly string[]).includes(value)
+    typeof value === "string" && (CONTACT_SUBJECT_OPTIONS as readonly string[]).includes(value)
   );
 }
 
@@ -85,9 +84,9 @@ const GENERIC_FAILURE =
   "Your message couldn't be sent. Please check your connection and try again.";
 
 function toFormField(key: string): ContactField | null {
+  // The API reports PascalCase property names; the form registers lowercase.
   const word = /^(name|email|subject|message)$/i.exec(key)?.[1]?.toLowerCase();
-  if (!word) return null;
-  return (word.charAt(0).toUpperCase() + word.slice(1)) as ContactField;
+  return (word as ContactField | undefined) ?? null;
 }
 
 function readFieldErrors(body: unknown): Partial<Record<ContactField, string>> {

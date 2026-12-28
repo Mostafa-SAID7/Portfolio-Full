@@ -1,0 +1,85 @@
+name: Labels
+
+on:
+  # `pull_request_target` so pull requests from forks can be labelled too. The
+  # job must therefore never check out or run code from the pull request.
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+concurrency:
+  group: labels-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    name: Label pull request
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Label by Conventional Commit type
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          OLD_TITLE: ${{ github.event.changes.title.from }}
+        run: |
+          label_for() {
+            case "$(sed -nE 's/^([a-z]+)(\([^)]*\))?!?:.*/\1/p' <<<"$1")" in
+              feat) echo enhancement ;;
+              fix) echo bug ;;
+              perf) echo performance ;;
+              refactor) echo tech-debt ;;
+              docs) echo documentation ;;
+              test) echo testing ;;
+              ci) echo github_actions ;;
+            esac
+          }
+          new="$(label_for "$TITLE")"
+          old="$(label_for "$OLD_TITLE")"
+          if [[ -n "$old" && "$old" != "$new" ]]; then
+            gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$old" --silent || echo "$old was not set."
+          fi
+          if [[ -n "$new" ]]; then
+            gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$new" --silent
+          fi
+
+      # After the title, so a path label the title step removed comes back.
+      - name: Label by changed paths
+        uses: actions/labeler@v6
+
+  issue:
+    name: Label issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Label by the apps ticked in the issue form
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+          # Set on edits: a box that was unticked takes its label with it.
+          OLD_BODY: ${{ github.event.changes.body.from }}
+        run: |
+          sync_label() {
+            if grep -qiE "^- \[x\] $2" <<<"$BODY"; then
+              gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$1" --silent
+            elif grep -qiE "^- \[x\] $2" <<<"$OLD_BODY"; then
+              gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$1" --silent || echo "$1 was not set."
+            fi
+          }
+          sync_label backend 'PortfolioAPI'
+          sync_label frontend '(Dashboard|Portfolio site)'

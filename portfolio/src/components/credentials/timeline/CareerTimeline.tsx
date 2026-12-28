@@ -34,7 +34,6 @@ export function CareerTimeline({ showCta = true }: CareerTimelineProps = {}) {
       <div className="container-narrow">
         <SectionHeading title={tr("events.title")} description={tr("events.desc")} />
 
-
         <CareerTabs
           activeTab={activeTab}
           reduce={reduce}

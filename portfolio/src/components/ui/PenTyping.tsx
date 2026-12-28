@@ -27,6 +27,7 @@ export function PenTyping({ lines, className = "", speed = 55 }: PenTypingProps)
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only preference, read once after hydration
       setStarted(true);
       setCount(full.length);
       return;

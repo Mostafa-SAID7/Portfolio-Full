@@ -25,15 +25,13 @@ export function ProjectDetailHeader({ project }: { project: Project }) {
       <header className="mb-12 md:mb-16">
         <div className="mb-8 flex flex-wrap gap-2">
           <Tag className="border-primary/20 bg-primary/10 text-primary">
-            {L.category(project.category)}
+            {L.projectCategory(project)}
           </Tag>
-          <Tag className="bg-foreground/5 text-foreground/70">{L.projectType(project.type)}</Tag>
+          <Tag className="bg-foreground/5 text-foreground/70">{L.projectType(project)}</Tag>
           {project.status && (
-            <Tag className="bg-foreground/5 text-foreground/70">
-              {L.projectStatus(project.status)}
-            </Tag>
+            <Tag className="bg-foreground/5 text-foreground/70">{L.projectStatus(project)}</Tag>
           )}
-          {project.badges?.map((badge) => (
+          {L.projectBadges(project).map((badge) => (
             <Tag key={badge} className="bg-foreground/5 text-foreground/70">
               {badge}
             </Tag>

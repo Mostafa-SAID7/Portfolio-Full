@@ -2,18 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { useI18n } from "@/lib/i18n";
 import {
   ANALYTICS_EVENTS,
   analyticsConfigured,
   analyticsConsent,
-  gtmConfigured,
-  initAnalytics,
-  initGtm,
   restoreAnalyticsConsent,
   setAnalyticsConsent,
   trackEvent,
   trackPageView,
-  type AnalyticsConsent
+  type AnalyticsConsent,
 } from "@/lib/analytics";
 
 /**
@@ -25,14 +23,16 @@ import {
  * `initAnalytics`, so a client‑side navigation produces exactly one event.
  */
 export function Analytics() {
-  const [consent, setConsent] = useState<AnalyticsConsent>("denied");
+  // null until the stored choice has been read (never during SSR/hydration).
+  const [consent, setConsent] = useState<AnalyticsConsent | null>(null);
   const location = useRouterState({ select: (state) => state.location });
 
   // Restore the stored choice and (re)start analytics when it was granted.
   useEffect(() => {
-    setConsent(restoreAnalyticsConsent());
-    // Restore the GTM container too if consent was granted previously.
-    if (gtmConfigured()) initGtm();
+    const stored = restoreAnalyticsConsent();
+    // localStorage only exists after hydration, so this one render is needed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setConsent(stored);
   }, []);
 
   // One page view per route change – path only, never the query string.
@@ -43,15 +43,12 @@ export function Analytics() {
     trackPageView(path, title);
   }, [location.pathname]);
 
-  if (!analyticsConfigured() && !gtmConfigured()) return null;
+  if (!analyticsConfigured() || consent !== "unset") return null;
 
   return (
     <ConsentPrompt
-      consent={consent}
       onGrant={() => {
         setAnalyticsConsent("granted");
-        initAnalytics();
-        if (gtmConfigured()) initGtm();
         setConsent("granted");
         // The page-view effect is keyed on the pathname, so it does not fire
         // on a plain consent change — send the first view explicitly.
@@ -67,45 +64,26 @@ export function Analytics() {
 }
 
 /**
- * A single, quiet consent pill. It is the only place where analytics can be
- * turned on, so the visitor always has a visible control — and GA4 is never
- * loaded before this answer.
+ * A single, quiet consent pill, shown until the visitor answers. It is the only
+ * place where analytics can be turned on: neither GA4 nor GTM is ever loaded
+ * before "allow", and a refusal is remembered.
  */
-function ConsentPrompt({
-  consent,
-  onGrant,
-  onDeny
-}: {
-  consent: AnalyticsConsent;
-  onGrant: () => void;
-  onDeny: () => void;
-}) {
-  const [dismissed, setDismissed] = useState(false);
-  if (consent !== "denied" || dismissed) return null;
+function ConsentPrompt({ onGrant, onDeny }: { onGrant: () => void; onDeny: () => void }) {
+  const { tr } = useI18n();
 
   return (
     <div
       role="dialog"
-      aria-label="Analytics"
+      aria-label={tr("consent.label")}
       className="fixed bottom-4 start-4 z-[150] flex max-w-[22rem] flex-col gap-3 rounded-2xl border border-border bg-card/95 p-4 text-start shadow-glow backdrop-blur-md"
     >
-      <p className="type-body text-card-foreground/85">
-        May I collect anonymous usage statistics (no personal data) to see which parts of this
-        portfolio are useful?
-      </p>
+      <p className="type-body text-card-foreground/85">{tr("consent.question")}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-accent type-label" onClick={onGrant}>
-          Allow
+          {tr("consent.allow")}
         </button>
-        <button
-          type="button"
-          className="btn-surface type-label"
-          onClick={() => {
-            setDismissed(true);
-            onDeny();
-          }}
-        >
-          No thanks
+        <button type="button" className="btn-surface type-label" onClick={onDeny}>
+          {tr("consent.deny")}
         </button>
       </div>
     </div>

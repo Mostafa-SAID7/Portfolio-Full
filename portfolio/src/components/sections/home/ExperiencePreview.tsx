@@ -1,4 +1,7 @@
-import { CareerTimeline, type CareerTimelineProps } from "@/components/credentials/timeline/CareerTimeline";
+import {
+  CareerTimeline,
+  type CareerTimelineProps,
+} from "@/components/credentials/timeline/CareerTimeline";
 
 /**
  * Career & Credentials preview section.

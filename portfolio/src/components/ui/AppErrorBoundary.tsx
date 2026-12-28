@@ -84,9 +84,7 @@ export function AppErrorBoundary({
         </span>
 
         {/* Heading */}
-        <h1 className="type-h2 text-foreground">
-          {title ?? "Something went wrong"}
-        </h1>
+        <h1 className="type-h2 text-foreground">{title ?? "Something went wrong"}</h1>
 
         {/* Description */}
         <p className="type-body mt-3 max-w-lg text-muted-foreground">
@@ -130,7 +128,11 @@ export function AppErrorBoundary({
           >
             <Terminal className="size-3.5" />
             <span>{showDetails ? "Hide technical diagnostic" : "Show technical diagnostic"}</span>
-            {showDetails ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+            {showDetails ? (
+              <ChevronUp className="size-3.5" />
+            ) : (
+              <ChevronDown className="size-3.5" />
+            )}
           </button>
 
           {showDetails && (

@@ -102,13 +102,13 @@ export class AnalyticsComponent {
     if (!o) return [];
     const p = o.previous;
     return [
-      { label: 'Active users', value: o.activeUsers.toLocaleString(), change: this.change(o.activeUsers, p.activeUsers) },
-      { label: 'New users', value: o.newUsers.toLocaleString(), change: this.change(o.newUsers, p.newUsers) },
-      { label: 'Sessions', value: o.sessions.toLocaleString(), change: this.change(o.sessions, p.sessions) },
-      { label: 'Page views', value: o.pageViews.toLocaleString(), change: this.change(o.pageViews, p.pageViews) },
-      { label: 'Engagement rate', value: `${o.engagementRate.toFixed(1)}%`, change: this.change(o.engagementRate, p.engagementRate) },
-      { label: 'Avg. engagement time', value: this.formatDuration(o.averageEngagementSeconds), change: this.change(o.averageEngagementSeconds, p.averageEngagementSeconds) },
-      { label: 'Contact conversions', value: o.contactConversions.toLocaleString(), change: this.change(o.contactConversions, p.contactConversions) }
+      { label: 'Active users', value: o.activeUsers.toLocaleString(), change: this.change(o.activeUsers, p?.activeUsers ?? 0) },
+      { label: 'New users', value: o.newUsers.toLocaleString(), change: this.change(o.newUsers, p?.newUsers ?? 0) },
+      { label: 'Sessions', value: o.sessions.toLocaleString(), change: this.change(o.sessions, p?.sessions ?? 0) },
+      { label: 'Page views', value: o.pageViews.toLocaleString(), change: this.change(o.pageViews, p?.pageViews ?? 0) },
+      { label: 'Engagement rate', value: `${o.engagementRate.toFixed(1)}%`, change: this.change(o.engagementRate, p?.engagementRate ?? 0) },
+      { label: 'Avg. engagement time', value: this.formatDuration(o.averageEngagementSeconds), change: this.change(o.averageEngagementSeconds, p?.averageEngagementSeconds ?? 0) },
+      { label: 'Contact conversions', value: o.contactConversions.toLocaleString(), change: this.change(o.contactConversions, p?.contactConversions ?? 0) }
     ];
   });
 }

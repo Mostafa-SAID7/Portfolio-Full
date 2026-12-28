@@ -99,7 +99,9 @@ function isApiRoute(pathname: string): boolean {
 }
 
 function isMedia(pathname: string, contentType: string | null): boolean {
-  if (MEDIA_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  // Files only: an extension-less path here is a page or a redirect.
+  const isFile = /\.[a-z0-9]+$/i.test(pathname);
+  if (isFile && MEDIA_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (MEDIA_FILES.has(pathname)) return true;
   if (contentType && MEDIA_CONTENT_TYPES.some((t) => contentType.startsWith(t))) return true;
   if (contentType?.startsWith("application/wasm")) return true;
@@ -119,11 +121,12 @@ export function cacheControlFor(
 
   if (HASHED_PREFIXES.some((p) => pathname.startsWith(p))) return IMMUTABLE;
   if (isShortLived(pathname)) return SHORT;
-  if (isMedia(pathname, contentType)) return MEDIA;
-
+  // Before the media prefixes: `/projects/<slug>` pages live under the same
+  // prefix as the cover images, and a document must always be revalidated.
   if (contentType?.includes("text/html")) {
     return opts.credentialed ? PRIVATE_DOCUMENT : DOCUMENT;
   }
+  if (isMedia(pathname, contentType)) return MEDIA;
 
   return null;
 }

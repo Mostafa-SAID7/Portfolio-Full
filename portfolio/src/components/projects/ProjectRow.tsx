@@ -2,7 +2,7 @@ import { m as motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/data";
 import { Tag } from "@/components/ui/Tag";
 import { useI18n } from "@/lib/i18n";
-import { useLocalizedContent, latinProps } from "@/lib/localize";
+import { useLocalizedContent, latinProps, latinPropsFor } from "@/lib/localize";
 import { layoutTransition } from "@/lib/motion";
 import { ProjectCardImage } from "./ProjectCardImage";
 import { ProjectDetailsLink, ProjectExternalLinks } from "./ProjectLinks";
@@ -16,7 +16,7 @@ interface ProjectRowProps {
 /** Horizontal project entry used by the list view. */
 export function ProjectRow({ project, index }: ProjectRowProps) {
   const { tr } = useI18n();
-  const { projectTitle, projectDescription, projectType } = useLocalizedContent();
+  const { projectTitle, projectDescription, projectType, projectClient } = useLocalizedContent();
   const reduce = useReducedMotion();
 
   return (
@@ -38,8 +38,10 @@ export function ProjectRow({ project, index }: ProjectRowProps) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
-          <Tag>{projectType(project.type)}</Tag>
-          {project.client && <Tag {...latinProps}>{project.client}</Tag>}
+          <Tag>{projectType(project)}</Tag>
+          {project.client && (
+            <Tag {...latinPropsFor(projectClient(project))}>{projectClient(project)}</Tag>
+          )}
         </div>
         <p className="type-body mt-2 line-clamp-2 text-card-foreground/85">
           {projectDescription(project)}

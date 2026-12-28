@@ -9,7 +9,7 @@ import { usePortfolioProjects } from "@/lib/content";
 
 export function Projects() {
   const { tr } = useI18n();
-  const { projectTitle, projectDescription, category, projectType } = useLocalizedContent();
+  const { projectTitle, projectDescription, projectCategory, projectType } = useLocalizedContent();
   // Live content from the PortfolioAPI (empty while loading/offline — the
   // bundled src/data catalog is never used as a runtime fallback).
   const projects = usePortfolioProjects();
@@ -41,7 +41,7 @@ export function Projects() {
                     <div>
                       <span className="type-h3 text-card-foreground leading-none block">{num}</span>
                       <span className="type-micro text-card-foreground/80">
-                        {category(project.category)}
+                        {projectCategory(project)}
                       </span>
                     </div>
                     <div className="grid size-9 place-items-center rounded-xl bg-foreground/10 border border-border text-card-foreground">
@@ -62,7 +62,7 @@ export function Projects() {
 
                     {/* Top-Right Badge Overlay */}
                     <div className="absolute top-3 end-3 rounded-xl bg-black/40 backdrop-blur-md px-3 py-1 type-micro text-overlay-foreground border border-white/20">
-                      {projectType(project.type)}
+                      {projectType(project)}
                     </div>
                   </div>
 

@@ -63,7 +63,13 @@ export function BrandLogo({
       </div>
 
       {/* MS Square Badge */}
-      <div className={cn("grid place-items-center shadow-sm transition-transform duration-300", cfg.badge, badgeBg)}>
+      <div
+        className={cn(
+          "grid place-items-center shadow-sm transition-transform duration-300",
+          cfg.badge,
+          badgeBg,
+        )}
+      >
         <span className={cn("keep-latin type-wordmark", cfg.wordmark)}>MS</span>
       </div>
 

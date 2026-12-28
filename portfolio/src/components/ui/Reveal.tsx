@@ -54,6 +54,7 @@ export function Reveal({
       typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const io = getObserver();
     if (reduce || !io) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only preference, read once after hydration
       setVisible(true);
       return;
     }

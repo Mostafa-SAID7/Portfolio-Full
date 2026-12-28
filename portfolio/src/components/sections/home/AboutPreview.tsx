@@ -18,7 +18,6 @@ export function AboutPreview() {
                 <BrandLogo size="md" variant="foreground" />
               </div>
 
-
               {/* Headline */}
               <PenTyping
                 lines={["4+ Years of", "Full Stack Excellence"]}

@@ -1,9 +1,11 @@
+import { createElement } from "react";
 import type { SkillIcon } from "@/data";
 import { useLocalizedContent } from "@/lib/localize";
 import { getSkillIcon } from "./skillIcons";
 
 export interface SkillCardProps {
   title: string;
+  titleAr?: string;
   icon?: SkillIcon | string;
   skills: string[];
   maxSkills?: number;
@@ -16,13 +18,13 @@ export interface SkillCardProps {
  */
 export function SkillCard({
   title,
+  titleAr,
   icon,
   skills,
   maxSkills,
   compact = false,
 }: SkillCardProps) {
   const { skillGroupTitle } = useLocalizedContent();
-  const Icon = icon ? getSkillIcon(icon) : null;
 
   const displaySkills = maxSkills ? skills.slice(0, maxSkills) : skills;
   const remainingCount = maxSkills && skills.length > maxSkills ? skills.length - maxSkills : 0;
@@ -32,7 +34,7 @@ export function SkillCard({
       <div className="bg-card border border-border h-full rounded-2xl p-6 shadow-glow transition-transform hover:-translate-y-1">
         <h3 className="mb-4 flex items-center gap-3 type-h4">
           <span className="size-2 rounded-full bg-accent" />
-          {skillGroupTitle(title)}
+          {skillGroupTitle(title, titleAr)}
         </h3>
         <div className="flex flex-wrap gap-2">
           {displaySkills.map((skill) => (
@@ -57,12 +59,12 @@ export function SkillCard({
   return (
     <div className="surface-card p-8">
       <div className="mb-6 flex items-center gap-3">
-        {Icon && (
+        {icon && (
           <div className="grid size-10 place-items-center rounded-xl border border-border bg-foreground/10 text-primary">
-            <Icon className="size-5" />
+            {createElement(getSkillIcon(icon), { className: "size-5" })}
           </div>
         )}
-        <h2 className="type-h3 text-card-foreground">{skillGroupTitle(title)}</h2>
+        <h2 className="type-h3 text-card-foreground">{skillGroupTitle(title, titleAr)}</h2>
       </div>
 
       <div className="flex flex-wrap gap-2.5">

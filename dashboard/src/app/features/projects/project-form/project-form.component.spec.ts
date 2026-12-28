@@ -63,7 +63,7 @@ describe('ProjectFormComponent', () => {
     categories.loadCategories.and.returnValue(of([]));
     skills = jasmine.createSpyObj<SkillService>('SkillService', ['loadSkills'], { skills: signal<Skill[]>([]) });
     skills.loadSkills.and.returnValue(of([]));
-    websites = jasmine.createSpyObj<WebsiteService>('WebsiteService', ['loadWebsites'], { websites: signal<Website[]>([]), loading: signal(false) });
+    websites = jasmine.createSpyObj<WebsiteService>('WebsiteService', ['loadWebsites'], { websites: signal<Website[]>([]), loading: signal(false), error: signal<string | null>(null) });
     websites.loadWebsites.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ProjectFormComponent],

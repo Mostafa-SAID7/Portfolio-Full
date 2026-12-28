@@ -13,7 +13,8 @@ namespace PortfolioAPI.Application.Validators
 
             RuleFor(c => c.Email)
                 .NotEmpty().WithMessage("Email is required.")
-                .EmailAddress().WithMessage("Email must be a valid email address.");
+                .EmailAddress().WithMessage("Email must be a valid email address.")
+                .MaximumLength(256).WithMessage("Email must not exceed 256 characters.");
 
             RuleFor(c => c.Subject)
                 .NotEmpty().WithMessage("Subject is required.")
