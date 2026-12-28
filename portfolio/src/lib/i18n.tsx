@@ -118,6 +118,27 @@ const t: Dict = {
   "error.boundary.copy": { en: "Copy details", ar: "نسخ التفاصيل" },
   "error.boundary.copied": { en: "Copied!", ar: "تم النسخ!" },
 
+  "content.unavailable.title": {
+    en: "This content couldn't be loaded",
+    ar: "تعذّر تحميل هذا المحتوى",
+  },
+  "content.unavailable.desc": {
+    en: "The server isn't responding right now. Please try again in a few minutes.",
+    ar: "الخادم لا يستجيب حاليًا. حاول مرة أخرى بعد دقائق قليلة.",
+  },
+
+  "notFound.eyebrow": { en: "Lost signal — error 404", ar: "إشارة مفقودة — خطأ 404" },
+  "notFound.sr": { en: "404 — page not found", ar: "404 — الصفحة غير موجودة" },
+  "notFound.title": { en: "This route drifted off the map", ar: "هذا المسار خارج الخريطة" },
+  "notFound.desc": {
+    en: "The page you're after doesn't exist, moved, or never shipped. Here are the paths that definitely do.",
+    ar: "الصفحة التي تبحث عنها غير موجودة أو نُقلت أو لم تُنشر أصلًا. هذه مسارات موجودة بالتأكيد.",
+  },
+  "notFound.home": { en: "Go home", ar: "الصفحة الرئيسية" },
+  "notFound.projects": { en: "Browse projects", ar: "تصفّح المشاريع" },
+  "notFound.back": { en: "Go back", ar: "رجوع" },
+  "notFound.suggested": { en: "Suggested pages", ar: "صفحات مقترحة" },
+
   "empty.general.title": { en: "No items found", ar: "لم يتم العثور على عناصر" },
   "empty.general.desc": {
     en: "There is nothing to display here yet.",

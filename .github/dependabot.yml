@@ -23,6 +23,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # FluentAssertions 8 moved to a commercial licence. 6.x stays Apache 2.0.
+      - dependency-name: "FluentAssertions"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/dashboard"

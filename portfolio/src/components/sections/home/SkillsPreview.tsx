@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { ContentGate } from "@/components/ui/ContentGate";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useI18n } from "@/lib/i18n";
-import { usePortfolioSkillGroups } from "@/lib/content";
+import { portfolioSkillGroupsQuery, usePortfolioSkillGroups } from "@/lib/content";
 import { SkillCard } from "@/components/skills/SkillCard";
 
 export function SkillsPreview() {
@@ -18,19 +19,21 @@ export function SkillsPreview() {
       <div className="container-narrow">
         <SectionHeading title={tr("skills.title")} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          {featured.map((group, i) => (
-            <Reveal key={group.title} delay={i * 0.08}>
-              <SkillCard
-                title={group.title}
-                titleAr={group.titleAr}
-                skills={group.skills}
-                compact
-                maxSkills={5}
-              />
-            </Reveal>
-          ))}
-        </div>
+        <ContentGate query={portfolioSkillGroupsQuery}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {featured.map((group, i) => (
+              <Reveal key={group.title} delay={i * 0.08}>
+                <SkillCard
+                  title={group.title}
+                  titleAr={group.titleAr}
+                  skills={group.skills}
+                  compact
+                  maxSkills={5}
+                />
+              </Reveal>
+            ))}
+          </div>
+        </ContentGate>
 
         <Reveal delay={0.3}>
           <div className="mt-10 flex justify-center">

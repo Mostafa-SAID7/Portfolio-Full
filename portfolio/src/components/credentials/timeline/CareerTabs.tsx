@@ -49,13 +49,15 @@ export function CareerTabs({ activeTab, reduce, onSelect }: CareerTabsProps) {
             <span className="relative z-10 inline-flex items-center gap-2">
               <Icon className="size-3.5" />
               {tr(`events.tab.${id}`)}
-              <span
-                className={`type-micro tag-step rounded-md ${
-                  active ? "bg-background/20" : "bg-foreground/10"
-                }`}
-              >
-                {count}
-              </span>
+              {credentials.length > 0 && (
+                <span
+                  className={`type-micro tag-step rounded-md ${
+                    active ? "bg-background/20" : "bg-foreground/10"
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
             </span>
           </button>
         );

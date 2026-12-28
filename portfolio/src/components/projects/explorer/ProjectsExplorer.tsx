@@ -1,7 +1,9 @@
 import { X } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
+import { ContentGate } from "@/components/ui/ContentGate";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProjectGridSkeleton } from "@/components/ui/Skeletons";
+import { portfolioProjectsQuery } from "@/lib/content";
 import { useI18n } from "@/lib/i18n";
 import { useProjectsExplorer } from "@/hooks/useProjectsExplorer";
 import { ProjectFilterChips } from "./ProjectFilterChips";
@@ -40,49 +42,54 @@ export function ProjectsExplorer() {
           counts={explorer.counts}
         />
 
-        <div className="type-body mb-8 flex flex-wrap items-center justify-between gap-3 text-foreground/90">
-          <p>
-            {tr("projects.index.showing")}{" "}
-            <span className="type-body-strong text-foreground">{explorer.filtered.length}</span>{" "}
-            {tr("projects.index.projectsWord")}
-            {explorer.totalPages > 1 &&
-              ` · ${tr("projects.index.page")} ${explorer.page} / ${explorer.totalPages}`}
-          </p>
-          {explorer.hasActiveFilters && (
-            <button
-              onClick={explorer.reset}
-              className="type-label inline-flex items-center gap-1.5 rounded-xl bg-foreground/10 border border-border px-4 py-1.5 text-foreground hover:bg-foreground/20 transition-colors"
-            >
-              <X className="size-3.5 text-primary" />
-              {tr("projects.index.reset")}
-            </button>
-          )}
-        </div>
+        <ContentGate
+          query={portfolioProjectsQuery}
+          fallback={<ProjectGridSkeleton count={explorer.perPage} view={explorer.view} />}
+        >
+          <div className="type-body mb-8 flex flex-wrap items-center justify-between gap-3 text-foreground/90">
+            <p>
+              {tr("projects.index.showing")}{" "}
+              <span className="type-body-strong text-foreground">{explorer.filtered.length}</span>{" "}
+              {tr("projects.index.projectsWord")}
+              {explorer.totalPages > 1 &&
+                ` · ${tr("projects.index.page")} ${explorer.page} / ${explorer.totalPages}`}
+            </p>
+            {explorer.hasActiveFilters && (
+              <button
+                onClick={explorer.reset}
+                className="type-label inline-flex items-center gap-1.5 rounded-xl bg-foreground/10 border border-border px-4 py-1.5 text-foreground hover:bg-foreground/20 transition-colors"
+              >
+                <X className="size-3.5 text-primary" />
+                {tr("projects.index.reset")}
+              </button>
+            )}
+          </div>
 
-        {explorer.isFiltering ? (
-          <ProjectGridSkeleton count={explorer.perPage} view={explorer.view} />
-        ) : explorer.paginated.length > 0 ? (
-          <>
-            <h2 className="sr-only">{tr("projects.index.results")}</h2>
-            <ProjectsResults
-              projects={explorer.paginated}
-              view={explorer.view}
-              sort={explorer.sort}
+          {explorer.isFiltering ? (
+            <ProjectGridSkeleton count={explorer.perPage} view={explorer.view} />
+          ) : explorer.paginated.length > 0 ? (
+            <>
+              <h2 className="sr-only">{tr("projects.index.results")}</h2>
+              <ProjectsResults
+                projects={explorer.paginated}
+                view={explorer.view}
+                sort={explorer.sort}
+              />
+              <ProjectsPagination
+                page={explorer.page}
+                totalPages={explorer.totalPages}
+                onPageChange={explorer.setCurrentPage}
+              />
+            </>
+          ) : (
+            <EmptyState
+              title={tr("empty.projects.title")}
+              message={tr("empty.projects.desc")}
+              actionLabel={explorer.hasActiveFilters ? tr("empty.projects.clear") : undefined}
+              onAction={explorer.hasActiveFilters ? explorer.reset : undefined}
             />
-            <ProjectsPagination
-              page={explorer.page}
-              totalPages={explorer.totalPages}
-              onPageChange={explorer.setCurrentPage}
-            />
-          </>
-        ) : (
-          <EmptyState
-            title={tr("empty.projects.title")}
-            message={tr("empty.projects.desc")}
-            actionLabel={explorer.hasActiveFilters ? tr("empty.projects.clear") : undefined}
-            onAction={explorer.hasActiveFilters ? explorer.reset : undefined}
-          />
-        )}
+          )}
+        </ContentGate>
       </div>
     </section>
   );
