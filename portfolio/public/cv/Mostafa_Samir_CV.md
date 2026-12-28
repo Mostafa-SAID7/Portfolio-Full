@@ -32,9 +32,9 @@ Senior Full Stack Engineer with 4+ years of experience specializing in high-perf
 
 **PROFESSIONAL EXPERIENCE**
 
-**Senior Software Developer** *WE3DS COMPANY*
+**Senior Software Developer** _WE3DS COMPANY_
 
-**Jul 2024 – Present** *Tanta, Egypt*
+**Jul 2024 – Present** _Tanta, Egypt_
 
 Architected and implemented scalable .NET 8 Microservices using Clean Architecture and Domain-Driven
 
@@ -55,9 +55,9 @@ Optimized database performance by 300% through strategic SQL query tuning, index
 
 distributed caching.
 
-**Full Stack Developer (Freelance)** *Self-Employed*
+**Full Stack Developer (Freelance)** _Self-Employed_
 
-**Nov 2023 – Jul 2024** *Cairo, Egypt*
+**Nov 2023 – Jul 2024** _Cairo, Egypt_
 
 Developed end-to-end web applications using Next.js and React for dynamic, SEO-friendly marketplace
 
@@ -83,7 +83,6 @@ data visualization via SignalR for logistics tracking.
 **Next.js Portfolio & PWA:** Developed a high-performance personal portfolio using Next.js and Tailwind CSS,
 
 showcasing optimized web vitals and mobile responsiveness.
-
 
 ---
 

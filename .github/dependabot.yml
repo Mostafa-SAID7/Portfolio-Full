@@ -44,7 +44,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "jasmine-core"
         update-types: ["version-update:semver-major"]
-      # The Angular compiler pins the TypeScript range; it moves with @angular/*.
+      # Angular 20's compiler is pinned to the TypeScript 5.9 line; TypeScript 7
+      # fails `ng build` outright (see the closed typescript 7.1.2 PR).
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
@@ -60,6 +61,11 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # The dashboard and the site share the TypeScript major that Angular 20
+      # supports; a TypeScript 7 bump breaks the Angular build.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

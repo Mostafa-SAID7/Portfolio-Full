@@ -3,13 +3,13 @@ import {
   CalendarCheck,
   Database,
   ExternalLink,
-  Github,
   Globe,
   MonitorSmartphone,
   UserCog,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { GithubIcon as Github } from "@/components/ui/BrandIcons";
 import type { Project } from "@/data";
 import type { ProjectDetailContent } from "@/data/project-details";
 import { useI18n } from "@/lib/i18n";
