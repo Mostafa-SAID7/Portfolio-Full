@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Github, Linkedin, Mail, MessageSquare, Play } from "lucide-react";
+import { Mail, MessageSquare, Play } from "lucide-react";
+import { GithubIcon as Github, LinkedinIcon as Linkedin } from "@/components/ui/BrandIcons";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { LottieIcon } from "@/components/ui/LottieIcon";
@@ -81,9 +82,7 @@ function SocialTile({
     >
       <Icon
         className={`text-[var(--social-foreground)] transition-all duration-200 ${
-          // Only once the animation is really on screen: with reduced motion, or
-          // while the runtime downloads, the glyph has to stay visible.
-          active ? "group-has-[canvas]:scale-90 group-has-[canvas]:opacity-0" : "opacity-100"
+          active ? "scale-90 opacity-0" : "opacity-100"
         } ${featured ? "size-8 sm:size-9" : "size-6 sm:size-7"}`}
         strokeWidth={2.2}
       />
@@ -100,10 +99,9 @@ function SocialTile({
             loop={false}
             playOnce
             speed={1.1}
-            // Mounted by the hover/focus itself, which is the intent that may
-            // load the 1.2 MB runtime. The overlay ignores the pointer, so
-            // waiting for a second interaction would wait forever.
-            eager
+            // The project badge is a small delight, not content: it must not
+            // drag the 1.2 MB dotLottie runtime into a page just because the
+            // footer scrolled into view. It loads on the first real intent.
             activateOn="interaction"
             className={featured ? "size-10 sm:size-11" : "size-8 sm:size-9"}
           />
