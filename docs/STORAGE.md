@@ -67,12 +67,17 @@ vars: the individual `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
 Cloudinary's console hands out (an explicitly configured value always wins;
 `CLOUDINARY_URL` carries no folder, so `Folder` keeps its default). Individual
 Env paths are checked before `CLOUDINARY_URL`. If the selected provider is
-Cloudinary but none of the sources yields a complete configuration, **startup
-fails immediately** with `Cloudinary configuration is incomplete.` — the
-message never prints values.
+Cloudinary but none of the sources yields a complete configuration, the API
+logs a warning and **keeps images on its own disk**. The message never prints
+values.
 
-Secret handling: `Cloudinary:ApiSecret` lives only in env vars or the
-git-ignored `appsettings.Production.json`. Upload/delete errors are reported to
+The easiest way on MonsterASP: add the URL as the repository secret
+`CLOUDINARY_URL` and run **Deploy API**. The workflow asks Cloudinary whether the
+values are right, then puts them in `App_Data/keys/cloudinary.txt` on the
+server, which wins over every other source.
+
+Secret handling: `Cloudinary:ApiSecret` lives only in env vars, the repository
+secret, or on the server (`appsettings.Production.json`, `App_Data/keys`). Upload/delete errors are reported to
 users generically; real provider details stay in server logs.
 
 ---

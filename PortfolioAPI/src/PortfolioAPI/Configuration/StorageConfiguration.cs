@@ -30,6 +30,8 @@ namespace PortfolioAPI.Configuration
                 .GetSection(CloudinaryOptions.SectionName)
                 .Get<CloudinaryOptions>() ?? new CloudinaryOptions();
 
+            ApplyDeployedFile(cloudinaryOptions, Path.Combine(environment.ContentRootPath, "App_Data", "keys", "cloudinary.txt"));
+
             cloudinaryOptions.CloudName = PreferSetting(cloudinaryOptions.CloudName, "CLOUDINARY_CLOUD_NAME");
             cloudinaryOptions.ApiKey = PreferSetting(cloudinaryOptions.ApiKey, "CLOUDINARY_API_KEY");
             cloudinaryOptions.ApiSecret = PreferSetting(cloudinaryOptions.ApiSecret, "CLOUDINARY_API_SECRET");
@@ -113,6 +115,27 @@ namespace PortfolioAPI.Configuration
                     : Path.IsPathRooted(configuredStoragePath)
                         ? configuredStoragePath
                         : Path.Combine(environment.ContentRootPath, configuredStoragePath);
+        }
+
+        /// <summary>
+        /// The Deploy API workflow can deliver the Cloudinary URL in this file.
+        /// It wins over the settings, so nobody has to edit them on the server.
+        /// </summary>
+        private static void ApplyDeployedFile(CloudinaryOptions options, string path)
+        {
+            if (!File.Exists(path)) return;
+
+            try
+            {
+                if (!CloudinaryOptions.TryParseCloudinaryUrl(File.ReadAllText(path).Trim(), out var deployed)) return;
+                options.CloudName = deployed.CloudName;
+                options.ApiKey = deployed.ApiKey;
+                options.ApiSecret = deployed.ApiSecret;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // An unreadable file must not stop the site; local storage still works.
+            }
         }
 
         private static string PreferSetting(string configured, string environmentVariable) =>
