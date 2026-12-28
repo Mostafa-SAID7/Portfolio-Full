@@ -5,6 +5,7 @@ A modern portfolio platform for showcasing multi-vendor marketplaces, real-time 
 ## Quick Start
 
 ### Prerequisites
+
 - Node.js (v18+)
 - npm or yarn
 
@@ -53,8 +54,8 @@ When the API is **down, slow or erroring**:
 `src/data/` is **legacy/sample data only**: it holds TypeScript types
 (`Project`, `CredentialItem`, `SkillIcon`…), static configuration
 (`projectFilters`, `credentialTabs`, icon keys), Arabic translation maps, and
-presentation metadata (case-study copy, gradients) that is matched *by title
-against rows the API already returned*. It is never a runtime fallback for
+presentation metadata (case-study copy, gradients) that is matched _by title
+against rows the API already returned_. It is never a runtime fallback for
 entity membership, and it must not be re-introduced as one.
 
 ### Required environment variables (SSR API origin resolution)
@@ -62,11 +63,11 @@ entity membership, and it must not be re-introduced as one.
 SSR (`fetch()` in Node) needs an absolute API origin, resolved in
 `portfolio/src/lib/api-origin.ts` in this order:
 
-| Variable | Read from | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | server: `process.env` first, then build-time `import.meta.env`; client: `import.meta.env` | Optional explicit API origin override on **both** paths, with identical normalization (trailing slash stripped, `https://` added when the scheme is missing; empty string = "not configured"). |
-| `VERCEL_PROJECT_PRODUCTION_URL` | server (`process.env`) | Vercel's production hostname — SSR calls back through its own public `/api` rewrite. |
-| `VERCEL_URL` | server (`process.env`) | Deployment hostname fallback (used when `VERCEL_PROJECT_PRODUCTION_URL` is absent). Preview deployments therefore resolve to the same production API by default. |
+| Variable                        | Read from                                                                                 | Purpose                                                                                                                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`             | server: `process.env` first, then build-time `import.meta.env`; client: `import.meta.env` | Optional explicit API origin override on **both** paths, with identical normalization (trailing slash stripped, `https://` added when the scheme is missing; empty string = "not configured"). |
+| `VERCEL_PROJECT_PRODUCTION_URL` | server (`process.env`)                                                                    | Vercel's production hostname — SSR calls back through its own public `/api` rewrite.                                                                                                           |
+| `VERCEL_URL`                    | server (`process.env`)                                                                    | Deployment hostname fallback (used when `VERCEL_PROJECT_PRODUCTION_URL` is absent). Preview deployments therefore resolve to the same production API by default.                               |
 
 - When none of these resolve server-side, `apiOrigin()` logs **one**
   `console.warn` (`[api-origin] no VERCEL_*/VITE_API_BASE_URL configured …`)
@@ -124,4 +125,3 @@ src/
 ## License
 
 MIT
-
