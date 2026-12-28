@@ -11,7 +11,7 @@
  *  - any response carrying `Set-Cookie`: `private, no-store` — a shared cache
  *    must never hand one visitor's cookie to another.
  *  - `/assets/*`, `/_build/*`: content-hashed by Vite → immutable for a year.
- *  - static media by path (lottie/wasm/images/projects/api/fonts/icons) and
+ *  - static media by path (lottie/images/projects/api/fonts/icons) and
  *    by content type (image/font/video/audio/wasm): 1 day + a *bounded* SWR
  *    window, since the filenames are stable but the files can be replaced on
  *    a deploy — an unbounded SWR would let a year-old file be served.
@@ -44,7 +44,7 @@ const HASHED_PREFIXES = ["/assets/", "/_build/", "/_serverFn/assets/"];
  * (the legacy unversioned aliases were removed — issue #128) and are
  * excluded from the media cache rules below.
  */
-const MEDIA_PREFIXES = ["/lottie/", "/wasm/", "/images/", "/projects/", "/api/", "/fonts/"];
+const MEDIA_PREFIXES = ["/lottie/", "/images/", "/projects/", "/api/", "/fonts/"];
 
 const MEDIA_FILES = new Set([
   "/favicon.ico",
