@@ -38,4 +38,15 @@
     <ContainerEnvironmentVariable Include="Logging__File__Path" Value="/home/app/App_Data/logs" />
   </ItemGroup>
 
+  <!-- SkiaSharp brings native files and debug symbols for every platform, several
+       hundred MB. Publish only what the hosts use: IIS and the Linux container. -->
+  <Target Name="TrimSkiaSharpNativeFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_SkiaNative Include="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'libSkiaSharp'" />
+      <_SkiaNativeKept Include="@(_SkiaNative)" Condition="'%(Extension)' != '.pdb' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '^(runtimes[\/](win-x64|win-x86|linux-x64|linux-arm64)[\/].*|libSkiaSharp\.(dll|so))$'))" />
+      <ResolvedFileToPublish Remove="@(_SkiaNative)" />
+      <ResolvedFileToPublish Include="@(_SkiaNativeKept)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

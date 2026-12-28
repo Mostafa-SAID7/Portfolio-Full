@@ -85,7 +85,7 @@ namespace PortfolioAPI.Infrastructure.Services
                 using var canvas = new SKCanvas(upright);
                 canvas.Clear(SKColors.Transparent);
                 canvas.SetMatrix(matrix);
-                canvas.DrawBitmap(bitmap, 0, 0);
+                canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default);
                 return upright;
             }
         }
