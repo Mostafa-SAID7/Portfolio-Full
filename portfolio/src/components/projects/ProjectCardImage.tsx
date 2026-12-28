@@ -1,7 +1,7 @@
 import type { Project } from "@/data";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { IMAGE_SIZES } from "@/lib/image";
-import { useLocalizedContent } from "@/lib/localize";
+import { cn } from "@/lib/utils";
 
 interface ProjectCardImageProps {
   project: Project;
@@ -9,32 +9,27 @@ interface ProjectCardImageProps {
   priority?: boolean;
 }
 
-/** Thumbnail + category overlay shared by the grid card and the list row. */
+/** Edge-to-edge cover shared by the grid card and the list row. */
 export function ProjectCardImage({
   project,
   compact = false,
   priority = false,
 }: ProjectCardImageProps) {
-  const { projectCategory } = useLocalizedContent();
   return (
-    <div
-      className={`relative overflow-hidden rounded-xl border border-border ${compact ? "h-36" : "aspect-[16/10]"}`}
-    >
-      <SmartImage
-        src={project.image}
-        alt={`${project.title} preview`}
-        width={compact ? 220 : 384}
-        height={compact ? 144 : 240}
-        sizes={compact ? IMAGE_SIZES.thumb : IMAGE_SIZES.card}
-        priority={priority}
-        fallbackStyle={project.gradient}
-        className="size-full"
-        imgClassName="object-top transition-transform duration-700 ease-out group-hover:scale-105"
-      />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-      <span className="type-micro absolute start-3 top-3 rounded-xl bg-black/40 backdrop-blur-md px-3 py-1 text-overlay-foreground border border-white/20">
-        {projectCategory(project)}
-      </span>
-    </div>
+    <SmartImage
+      src={project.image}
+      // The card's heading already names the project.
+      alt=""
+      width={compact ? 280 : 384}
+      height={compact ? 158 : 216}
+      sizes={compact ? IMAGE_SIZES.thumb : IMAGE_SIZES.card}
+      priority={priority}
+      fallbackStyle={project.gradient}
+      className={cn(
+        "aspect-video w-full border-border",
+        compact ? "border-b sm:aspect-auto sm:h-full sm:border-e sm:border-b-0" : "border-b",
+      )}
+      imgClassName="absolute inset-0 object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+    />
   );
 }

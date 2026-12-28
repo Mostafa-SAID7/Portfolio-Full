@@ -44,12 +44,13 @@
       </div>
       <div>
         <label for="description" class="field-label">Description (English) <span class="text-danger">*</span></label>
-        <textarea id="description" formControlName="description" rows="4" class="input resize-y" maxlength="500" placeholder="What the project is, who it was for, the outcome..." [attr.aria-invalid]="invalid('description')"></textarea>
+        <textarea id="description" formControlName="description" rows="7" class="input resize-y" maxlength="500" placeholder="What the project is, who it was for, the outcome..." [attr.aria-invalid]="invalid('description')"></textarea>
+        <p class="field-hint">Start a line with • or - to list it as a feature on the project page. The other lines are the summary on the cards.</p>
         @if (fieldError('description'); as message) { <p class="field-error" role="alert">{{ message }}</p> }
       </div>
       <div dir="rtl">
         <label for="descriptionAr" class="field-label">Description (Arabic) — الوصف <span class="text-danger">*</span></label>
-        <textarea id="descriptionAr" formControlName="descriptionAr" rows="4" class="input resize-y" dir="rtl" maxlength="500" [attr.aria-invalid]="invalid('descriptionAr')"></textarea>
+        <textarea id="descriptionAr" formControlName="descriptionAr" rows="7" class="input resize-y" dir="rtl" maxlength="500" [attr.aria-invalid]="invalid('descriptionAr')"></textarea>
         @if (fieldError('descriptionAr'); as message) { <p class="field-error" role="alert">{{ message }}</p> }
       </div>
       <div>
@@ -148,7 +149,7 @@
           @if (fieldError('liveUrl'); as message) { <p class="field-error" role="alert">{{ message }}</p> }
         </div>
         <div>
-          <label for="githubUrl" class="field-label">GitHub URL</label>
+          <label for="githubUrl" class="field-label">Source code or official website</label>
           <input id="githubUrl" type="url" formControlName="githubUrl" class="input" placeholder="https://github.com/..." [attr.aria-invalid]="invalid('githubUrl')" />
           @if (fieldError('githubUrl'); as message) { <p class="field-error" role="alert">{{ message }}</p> }
         </div>

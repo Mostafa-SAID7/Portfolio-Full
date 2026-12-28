@@ -15,6 +15,7 @@ export type ProjectCategory =
 export interface ProjectArabic {
   title?: string;
   description?: string;
+  features?: string[];
   category?: string;
   client?: string;
   type?: string;
@@ -31,7 +32,10 @@ export interface Project {
   /** Numeric id of the API row (legacy "api-<id>" links resolve to it). */
   apiId?: number;
   title: string;
+  /** Summary prose, without the feature lines. */
   description: string;
+  /** What the site does, one short line each. */
+  features?: string[];
   category: ProjectCategory;
   client?: string;
   type: "Team" | "Freelance" | "Self";

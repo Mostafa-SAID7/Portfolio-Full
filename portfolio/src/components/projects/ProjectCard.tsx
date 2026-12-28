@@ -1,12 +1,11 @@
 import { m as motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/data";
-import { Tag } from "@/components/ui/Tag";
-import { useI18n } from "@/lib/i18n";
-import { useLocalizedContent, latinProps, latinPropsFor } from "@/lib/localize";
+import { useLocalizedContent } from "@/lib/localize";
 import { layoutTransition } from "@/lib/motion";
 import { ProjectCardImage } from "./ProjectCardImage";
-import { ProjectDetailsLink, ProjectExternalLinks } from "./ProjectLinks";
+import { ProjectExternalLinks, ProjectTitleLink } from "./ProjectLinks";
 import { ProjectRow } from "./ProjectRow";
+import { ProjectStatus } from "./ProjectStatus";
 import { TechStackPreview } from "./TechStackPreview";
 import type { ProjectView } from "./types";
 
@@ -25,9 +24,7 @@ export function ProjectCard({
   view = "grid",
   priority = index < 3,
 }: ProjectCardProps) {
-  const { tr } = useI18n();
-  const { projectTitle, projectDescription, projectType, projectStatus, projectClient } =
-    useLocalizedContent();
+  const { projectCategory, projectDescription } = useLocalizedContent();
   const reduce = useReducedMotion();
 
   if (view === "list") return <ProjectRow project={project} index={index} />;
@@ -43,33 +40,24 @@ export function ProjectCard({
         delay: reduce ? 0 : Math.min(index, 6) * 0.04,
         layout: layoutTransition(reduce),
       }}
-      className="group relative flex h-full flex-col overflow-hidden surface-card-interactive pad-card"
+      className="group relative flex h-full flex-col overflow-hidden surface-card-interactive"
     >
       <ProjectCardImage project={project} priority={priority} />
 
-      <div className="flex flex-1 flex-col gap-4 pt-5">
-        <header className="min-w-0">
-          <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
-          <p className="type-body mt-2 line-clamp-2 text-card-foreground/85">
-            {projectDescription(project)}
-          </p>
-        </header>
-
-        <div className="flex flex-wrap gap-2">
-          <Tag>{projectType(project)}</Tag>
-          {project.client && (
-            <Tag {...latinPropsFor(projectClient(project))}>{projectClient(project)}</Tag>
-          )}
-          {project.status && <Tag>{projectStatus(project)}</Tag>}
+      <div className="flex flex-1 flex-col gap-3 pad-card">
+        <div className="flex items-center justify-between gap-3">
+          <span className="type-micro text-primary">{projectCategory(project)}</span>
+          <ProjectStatus project={project} />
         </div>
 
-        <TechStackPreview techs={project.tech} />
+        <ProjectTitleLink project={project} />
+        <p className="type-body line-clamp-3 text-card-foreground/80">
+          {projectDescription(project)}
+        </p>
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
-          <ProjectDetailsLink project={project} label={tr("projects.card.details")} />
-          <div className="flex shrink-0 items-center gap-2">
-            <ProjectExternalLinks project={project} />
-          </div>
+        <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+          <TechStackPreview techs={project.tech} limit={2} />
+          <ProjectExternalLinks project={project} />
         </div>
       </div>
     </motion.article>

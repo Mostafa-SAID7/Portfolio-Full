@@ -11,6 +11,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiOrigin } from "@/lib/api-origin";
 import { PLACEHOLDER_COVER } from "@/lib/image";
+import { splitProjectText } from "@/lib/project-text";
 import type { CredentialItem, CredentialTab, Project, ProjectArabic } from "@/data";
 import type { SkillIcon } from "@/data/skills";
 
@@ -157,7 +158,9 @@ function toArabicProject(dto: ApiProject): ProjectArabic {
   const metrics = dto.metricsAr?.length ? dto.metricsAr : dto.metricsEn;
   const ar: ProjectArabic = {};
   if (dto.titleAr) ar.title = dto.titleAr;
-  if (dto.descriptionAr) ar.description = dto.descriptionAr;
+  const { summary, features } = splitProjectText(dto.descriptionAr);
+  if (summary) ar.description = summary;
+  if (features.length) ar.features = features;
   if (dto.categoryAr) ar.category = dto.categoryAr;
   if (dto.clientAr) ar.client = dto.clientAr;
   if (dto.typeAr) ar.type = dto.typeAr;
@@ -172,13 +175,15 @@ function toArabicProject(dto: ApiProject): ProjectArabic {
 
 /** API project → portfolio Project. Bilingual API fields (v2 schema). */
 function toPortfolioProject(dto: ApiProject): Project {
+  const { summary, features } = splitProjectText(dto.descriptionEn ?? dto.descriptionAr);
   const draft = {
     id: dto.slug || `api-${dto.id}`,
     apiId: dto.id,
     // English is canonical (filters, sorting, SEO); `ar` carries the Arabic copy.
     ar: toArabicProject(dto),
     title: dto.titleEn ?? dto.titleAr ?? "",
-    description: dto.descriptionEn ?? dto.descriptionAr ?? "",
+    description: summary,
+    features: features.length ? features : undefined,
     category: ((dto.categoryEn ?? dto.categoryAr) as Project["category"]) || "Other",
     type: ((dto.typeEn ?? dto.typeAr) as Project["type"]) || "Self",
     tech: dto.technologies ?? [],
