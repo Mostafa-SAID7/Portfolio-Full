@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace PortfolioAPI.Configuration
@@ -31,22 +32,23 @@ namespace PortfolioAPI.Configuration
                         cancellationToken);
                 };
 
-                options.AddFixedWindowLimiter(PublicSubmitPolicy, limiter =>
-                {
-                    limiter.PermitLimit = 10;
-                    limiter.Window = TimeSpan.FromMinutes(1);
-                    limiter.QueueLimit = 0;
-                });
-
-                options.AddFixedWindowLimiter(LoginPolicy, limiter =>
-                {
-                    limiter.PermitLimit = 5;
-                    limiter.Window = TimeSpan.FromMinutes(1);
-                    limiter.QueueLimit = 0;
-                });
+                options.AddPolicy(PublicSubmitPolicy, context => PerClientWindow(context, permitLimit: 10));
+                options.AddPolicy(LoginPolicy, context => PerClientWindow(context, permitLimit: 5));
             });
 
             return services;
         }
+
+        // AddFixedWindowLimiter would create ONE window for every caller; the
+        // partition key is what gives each client IP its own.
+        private static RateLimitPartition<string> PerClientWindow(HttpContext context, int permitLimit) =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permitLimit,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
     }
 }

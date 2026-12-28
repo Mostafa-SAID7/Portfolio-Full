@@ -52,7 +52,9 @@ namespace PortfolioAPI.Configuration
                 options.AddPolicy(PublicCachePolicy, policy =>
                     policy
                         .Expire(TimeSpan.FromSeconds(30))
-                        .SetVaryByQuery("featured")
+                        // Every filter a public endpoint reads must be listed: a missing
+                        // name means all its values share one cached response.
+                        .SetVaryByQuery("featured", "category", "search")
                         .SetVaryByHeader("Origin")
                         .Tag(PublicCacheTag));
             });
