@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { WebsiteService } from '../../core/services/website.service';
 import { Website, WebsitePayload } from '../../core/models/website.model';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
+import { ErrorStateComponent } from '../../shared/error-state.component';
 import { ToastService } from '../../shared/toast.component';
 import { ConfirmDialogService } from '../../shared/confirm-dialog.component';
 
@@ -22,7 +22,7 @@ function slugify(text: string): string {
   selector: 'app-websites',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, EmptyStateComponent, ErrorStateComponent],
   templateUrl: './websites.component.html'
 })
 export class WebsitesComponent implements OnInit {
@@ -52,11 +52,14 @@ export class WebsitesComponent implements OnInit {
   readonly websites = computed(() => this.websiteService.websites());
 
   ngOnInit(): void {
-    if (this.websites().length === 0) {
-      this.websiteService.loadWebsites()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ error: () => undefined });
-    }
+    // Always reload: the project counts change when projects are edited.
+    this.load();
+  }
+
+  load(): void {
+    this.websiteService.loadWebsites()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
   }
 
   openCreate(): void {

@@ -52,6 +52,8 @@ let nextFieldId = 0;
 })
 export class SelectFieldComponent implements ControlValueAccessor {
   @Input() label = '';
+  /** Accessible name when no visible label is shown (toolbar filters). */
+  @Input() ariaLabel = '';
   @Input() placeholder = '—';
   @Input() options: readonly SelectOptionValue[] = [];
   /** Allow typing a value that is not in the list (e.g. a new category). */

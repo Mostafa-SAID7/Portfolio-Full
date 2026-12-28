@@ -141,8 +141,8 @@ export class AppComponent {
     if (path.startsWith('/messages')) return 'Messages';
     if (path.startsWith('/content')) return 'Content';
     if (path.startsWith('/analytics')) return 'Analytics';
-    if (path.startsWith('/logs')) return 'System Logs';
-    return 'Overview';
+    if (path.startsWith('/logs')) return 'Logs';
+    return path === '/' || path.startsWith('/dashboard') ? 'Overview' : 'Page not found';
   }
 
   private readonly clockTick = toSignal(interval(60_000).pipe(map(tick => tick + 1)), { initialValue: 0 });

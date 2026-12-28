@@ -35,7 +35,9 @@ export function normalizeApiError(error: HttpErrorResponse): ApiError {
         (value): value is string => typeof value === 'string' && value.trim().length > 0
       )
     : undefined;
-  const message = error.status === 0
+  const message = error.status === 0 && error.statusText === 'Timeout'
+    ? 'The Portfolio API took too long to answer. Try again in a moment.'
+    : error.status === 0
     ? 'Cannot reach the Portfolio API. Make sure the API is running and try again.'
     : typeof body === 'string' && body.trim()
       ? body
@@ -52,14 +54,15 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
   // failing fast instead of spinning forever. TimeoutError is normalised into
   // an HttpErrorResponse so downstream services see a uniform shape.
   return next(req).pipe(
-    timeout(30000),
+    // Uploads and the cover migration move files, so they get longer.
+    timeout(/\/(upload|admin\/media)\//.test(req.url) ? 180_000 : 30_000),
     catchError((err: unknown) => {
       if (err instanceof TimeoutError) {
         const timeoutError = new HttpErrorResponse({
           url: req.url,
           status: 0,
           statusText: 'Timeout',
-          error: { message: 'Request timed out after 30 seconds.' }
+          error: null
         });
         err = timeoutError;
       }

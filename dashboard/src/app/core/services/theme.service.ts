@@ -53,5 +53,7 @@ export class ThemeService {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
+    // The phone's address bar follows the page instead of staying dark.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#faf6f1' : '#14100d');
   }
 }

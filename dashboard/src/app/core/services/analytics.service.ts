@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, defer, finalize, retry, tap, throwError, timeout, TimeoutError } from 'rxjs';
+import { Observable, catchError, defer, finalize, retry, tap, throwError, timeout, timer, TimeoutError } from 'rxjs';
 import { AnalyticsReport } from '../models/analytics.model';
 import { API_URL } from '../api.config';
 
@@ -30,7 +30,9 @@ export class AnalyticsService {
 
   /** Format a Date as the yyyy-MM-dd string the API expects. */
   static iso(date: Date): string {
-    return date.toISOString().slice(0, 10);
+    // Local calendar day: toISOString() is UTC and gives yesterday after midnight.
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   /** The default window: the last 28 days, matching GA4's own default view. */
@@ -48,7 +50,14 @@ export class AnalyticsService {
       this.notConfiguredSignal.set(false);
       return this.http.get<AnalyticsReport>(`${ENDPOINT}/report`, { params: { start, end } }).pipe(
         timeout(30000),
-        retry({ count: 1, delay: 2000 }),
+        // Retry only failures that can pass on their own, not a rejected request.
+        retry({
+          count: 1,
+          delay: (err: unknown) =>
+            err instanceof HttpErrorResponse && [0, 502, 503, 504].includes(err.status)
+              ? timer(2000)
+              : throwError(() => err)
+        }),
         tap(report => {
           this.reportSignal.set(report);
           this.notConfiguredSignal.set(report.notConfigured ?? false);

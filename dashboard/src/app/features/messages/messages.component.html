@@ -1,13 +1,13 @@
 <div class="space-y-6">
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div class="page-header">
     <div>
       <p class="eyebrow mb-2">Contact form</p>
-      <h2 class="font-display text-3xl font-semibold tracking-[-0.05em] text-ink">Messages</h2>
+      <h2 class="page-title">Messages</h2>
       <p class="mt-2 text-sm text-soft">
-        {{ headerTotal() }} — {{ service.unreadCount() }} unread
+        {{ headerTotal() }}, {{ service.unreadCount() }} unread
       </p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="segmented-group self-start" role="group" aria-label="Filter messages">
       @for (option of filters; track option.value) {
         <button
           type="button"
@@ -40,9 +40,9 @@
       [description]="filter() === 'unread' ? 'No unread messages in your inbox.' : 'Visitor contact forms submitted from your portfolio will appear here.'"
     ></app-empty-state>
   } @else {
-    <div class="space-y-3">
+    <div class="space-y-4">
       @for (message of service.messages(); track message.id) {
-        <article class="card-raised p-5">
+        <article class="card p-5">
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div class="flex min-w-0 flex-1 items-start gap-3">
               <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class]="message.isRead ? 'bg-faint/50' : 'bg-accent'"></span>
@@ -62,7 +62,7 @@
                 </p>
               </div>
             </div>
-            <div class="flex shrink-0 gap-2 pl-5 sm:pl-0">
+            <div class="flex shrink-0 flex-wrap gap-2 pl-5 sm:pl-0">
               <button
                 type="button"
                 class="btn-ghost"

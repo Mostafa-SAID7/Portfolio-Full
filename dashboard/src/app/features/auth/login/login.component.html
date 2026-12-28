@@ -11,7 +11,7 @@
       </a>
       <div class="max-w-lg">
         <p class="eyebrow mb-5 text-accent-text">Content control center</p>
-        <h1 class="font-display text-6xl font-semibold leading-[0.94] tracking-[-0.06em] xl:text-7xl">
+        <h1 class="font-display text-6xl font-semibold leading-none tracking-[-0.04em]">
           Run your portfolio<br><span class="text-accent">from one place.</span>
         </h1>
         <p class="mt-7 max-w-sm text-base leading-7 text-soft">
@@ -25,14 +25,17 @@
   <!-- Sign-in panel -->
   <div class="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
     <div class="w-full max-w-[380px]">
-      <div class="mb-10 lg:hidden">
+      <div class="mb-10 flex items-center gap-3 lg:hidden">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-on-accent">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13.5 12 5l8 8.5M6.5 11.5v7h11v-7M9.5 18.5v-4h5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
         <span class="font-display text-2xl font-bold tracking-[-0.05em]">Portfolio<span class="text-accent">.</span>admin</span>
       </div>
       <div class="mb-9">
         <p class="eyebrow mb-3 text-accent-text">Welcome back</p>
         <h2 class="font-display text-3xl font-semibold tracking-[-0.05em]">Open the dashboard</h2>
         <p class="mt-3 text-sm leading-6 text-soft">
-          Sign in with your admin credentials — they are verified by the Portfolio API and a JWT is issued for this session.
+          Sign in with your admin username and password.
         </p>
       </div>
 
@@ -57,7 +60,7 @@
           <div class="relative">
             <input
               id="password"
-              [type]="showPassword ? 'text' : 'password'"
+              [type]="showPassword() ? 'text' : 'password'"
               formControlName="password"
               autocomplete="current-password"
               placeholder="••••••••"
@@ -68,11 +71,11 @@
               type="button"
               class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition hover:bg-line/[0.06] hover:text-ink"
               (click)="togglePasswordVisibility()"
-              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
-              [attr.aria-pressed]="showPassword"
-              title="{{ showPassword ? 'Hide password' : 'Show password' }}"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="showPassword()"
+              title="{{ showPassword() ? 'Hide password' : 'Show password' }}"
             >
-              @if (showPassword) {
+              @if (showPassword()) {
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.3A9.5 9.5 0 0 1 12 5c5 0 9 4.5 9 7 0 .9-.4 1.8-1.1 2.7M6.2 6.2C4.4 7.4 3 9.4 3 12c0 2.5 4 7 9 7 1.6 0 3.1-.5 4.3-1.3"/></svg>
               } @else {
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12s3.6-7 9-7 9 7 9 7-3.6 7-9 7-9-7-9-7Z"/><circle cx="12" cy="12" r="2.8"/></svg>
@@ -84,20 +87,20 @@
           }
         </div>
 
-        @if (submitError) {
+        @if (submitError()) {
           <div class="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">
-            {{ submitError }}
+            {{ submitError() }}
           </div>
         }
 
-        <button type="submit" [disabled]="signInForm.invalid || submitting" class="btn-primary w-full">
-          {{ submitting ? 'Signing in…' : 'Sign in' }}
+        <button type="submit" [disabled]="submitting()" [attr.aria-busy]="submitting()" class="btn-primary w-full">
+          {{ submitting() ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
 
       <p class="mt-8 rounded-xl border border-line/10 bg-surface p-3 text-xs leading-5 text-muted">
-        Credentials are configured on the API server (Auth:Username / Auth:Password). Sign-in is rate
-        limited, and every admin write request requires this session's token.
+        Forgot the password? It is set on the API server (<code>Auth:Username</code> and <code>Auth:Password</code>).
+        After several failed attempts, sign-in pauses for a minute.
       </p>
     </div>
   </div>
