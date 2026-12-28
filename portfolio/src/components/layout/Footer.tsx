@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Github, Linkedin, Mail, MessageSquare, Play } from "lucide-react";
+import { Mail, MessageSquare, Play } from "lucide-react";
+import { GithubIcon as Github, LinkedinIcon as Linkedin } from "@/components/ui/BrandIcons";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { LottieIcon } from "@/components/ui/LottieIcon";
