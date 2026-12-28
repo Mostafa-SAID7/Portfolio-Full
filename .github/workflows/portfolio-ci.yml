@@ -56,13 +56,41 @@ jobs:
             exit 0
           fi
 
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMRT "$base"...HEAD -- 'portfolio/src/*.ts' 'portfolio/src/**/*.ts' 'portfolio/src/*.tsx' 'portfolio/src/**/*.tsx')
+          # Paths are relative to this job's working directory (portfolio/).
+          mapfile -t files < <(git diff --name-only --relative --diff-filter=ACMRT "$base"...HEAD -- 'src/*.ts' 'src/*.tsx')
           if ((${#files[@]} == 0)); then
             echo "No changed TypeScript or TSX source files to lint."
             exit 0
           fi
 
           npx eslint "${files[@]}"
+
+  checks:
+    name: Type check and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: portfolio
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portfolio/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
 
   build:
     name: Production build
