@@ -52,12 +52,17 @@ export class DashboardComponent implements OnInit {
   readonly firstName = computed(() => this.authService.currentUser()?.name?.split(' ')[0] ?? 'there');
   readonly unreadCount = this.contactService.unreadCount;
 
+  /**
+   * First load only: once a source has data it stays on screen while it
+   * refreshes, so coming back to this page does not blank the numbers.
+   */
+  readonly projectsPending = computed(() => this.projectService.loading() && this.projects().length === 0);
+  readonly skillsPending = computed(() => this.skillService.loading() && this.skills().length === 0);
+  readonly experiencePending = computed(() => this.experienceService.loading() && this.experience().length === 0);
+  readonly messagesPending = computed(() => this.contactService.loading() && this.messages().length === 0);
+
   readonly loading = computed(
-    () =>
-      this.projectService.loading() ||
-      this.skillService.loading() ||
-      this.experienceService.loading() ||
-      this.contactService.loading()
+    () => this.projectsPending() || this.skillsPending() || this.experiencePending() || this.messagesPending()
   );
 
   readonly sources = [
@@ -66,10 +71,11 @@ export class DashboardComponent implements OnInit {
     { label: 'Experience', service: this.experienceService, retry: () => this.loadExperience() },
     { label: 'Messages', service: this.contactService, retry: () => this.loadMessages(true) }
   ];
+  readonly healthPending = computed(
+    () => this.projectsPending() || this.skillsPending() || this.experiencePending()
+  );
   readonly healthUnavailable = computed(() =>
-    this.projectService.loading() || this.projectService.error() !== null ||
-    this.skillService.loading() || this.skillService.error() !== null ||
-    this.experienceService.loading() || this.experienceService.error() !== null
+    this.projectService.error() !== null || this.skillService.error() !== null || this.experienceService.error() !== null
   );
 
   readonly projectCount = computed(() => this.projects().length);
@@ -81,7 +87,7 @@ export class DashboardComponent implements OnInit {
     () => new Set(this.skills().map(s => s.categoryEn || 'Uncategorized')).size
   );
   readonly currentRole = computed(
-    () => this.experienceService.error() || this.experienceService.loading() ? 'Unavailable' : this.experience().find(item => item.current && item.isActive)?.companyEn ?? '—'
+    () => this.experienceService.error() ? 'Unavailable' : this.experience().find(item => item.current && item.isActive)?.companyEn ?? '—'
   );
 
   readonly recentMessages = computed(() =>
@@ -97,20 +103,23 @@ export class DashboardComponent implements OnInit {
   readonly stats = computed(() => [
     {
       label: 'Projects',
-      value: this.projectService.loading() ? '…' : this.projectService.error() ? '—' : this.projectCount(),
-      hint: this.projectService.loading() ? '' : this.projectService.error() ? 'Unavailable' : `${this.featuredCount()} featured`,
+      pending: this.projectsPending(),
+      value: this.projectService.error() ? '—' : this.projectCount(),
+      hint: this.projectService.error() ? 'Unavailable' : `${this.featuredCount()} featured`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 7.5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     },
     {
       label: 'Skills',
-      value: this.skillService.loading() ? '…' : this.skillService.error() ? '—' : this.skillCount(),
-      hint: this.skillService.loading() ? '' : this.skillService.error() ? 'Unavailable' : `${this.visibleSkills()} visible`,
+      pending: this.skillsPending(),
+      value: this.skillService.error() ? '—' : this.skillCount(),
+      hint: this.skillService.error() ? 'Unavailable' : `${this.visibleSkills()} visible`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="m12 4 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7L12 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     },
     {
       label: 'Unread messages',
-      value: this.contactService.loading() ? '…' : this.contactService.error() ? '—' : this.unreadCount(),
-      hint: this.contactService.loading() ? '' : this.contactService.error() ? 'Unavailable' : `${this.contactService.totalCount()} total`,
+      pending: this.messagesPending(),
+      value: this.contactService.error() ? '—' : this.unreadCount(),
+      hint: this.contactService.error() ? 'Unavailable' : `${this.contactService.totalCount()} total`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5v-3.5A2.5 2.5 0 0 1 4 14.5v-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     }
   ]);

@@ -1,6 +1,6 @@
 
     <div class="app-shell">
-      @if (isAuthenticated()) {
+      @if (shellVisible()) {
         <!-- Mobile scrim: only active below the lg breakpoint. -->
         <div
           class="sidebar-overlay"
@@ -100,9 +100,12 @@
             }
           </div>
         </aside>
+      }
 
-        <!-- Main column -->
-        <div class="shell-main" [attr.data-collapsed]="isDesktop() && sidebarCollapsed() ? 'true' : null" [inert]="drawerOpen() && !isDesktop()">
+      <!-- Main column. One outlet for every page, login included: a second
+           outlet would create the opened page twice when the shell appears. -->
+      <div [class.shell-main]="shellVisible()" [attr.data-collapsed]="isDesktop() && sidebarCollapsed() ? 'true' : null" [inert]="drawerOpen() && !isDesktop()">
+        @if (shellVisible()) {
           <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line/10 bg-canvas/85 px-4 backdrop-blur-xl sm:px-7">
             <button
               #drawerTrigger
@@ -130,16 +133,21 @@
               </button>
             </div>
           </header>
+        }
 
-          <main class="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-7 sm:py-8" role="main">
-            <router-outlet />
-          </main>
-        </div>
+        <main
+          #mainContent
+          tabindex="-1"
+          class="outline-none"
+          [class]="shellVisible() ? 'mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-7 sm:py-8' : ''"
+        >
+          <router-outlet />
+        </main>
+      </div>
 
+      @if (shellVisible()) {
         <!-- Global confirm dialog (delete confirmations etc.). -->
         <app-confirm-dialog />
-      } @else {
-        <router-outlet />
       }
 
       <!-- Global toast: session expiry / permission errors (issue #20). -->

@@ -39,6 +39,27 @@ describe('AuthService session flow', () => {
     expect(router.url).toBe('/content');
   });
 
+  it('stays pending until the page is open', async () => {
+    let done = false;
+    auth.signIn('admin', 'secret').subscribe({ complete: () => (done = router.url === '/dashboard') });
+    TestBed.inject(HttpTestingController)
+      .expectOne(request => request.url.endsWith('/auth/login'))
+      .flush({ token: 'token', expiresAt: '', user: { name: 'Admin', email: '' } });
+    await new Promise(resolve => setTimeout(resolve));
+    expect(done).toBeTrue();
+  });
+
+  it('explains when the sign-in worked but the page did not load', async () => {
+    let message = '';
+    spyOn(router, 'navigateByUrl').and.rejectWith(new Error('Failed to fetch dynamically imported module'));
+    auth.signIn('admin', 'secret').subscribe({ error: err => (message = err.error.message) });
+    TestBed.inject(HttpTestingController)
+      .expectOne(request => request.url.endsWith('/auth/login'))
+      .flush({ token: 'token', expiresAt: '', user: { name: 'Admin', email: '' } });
+    await new Promise(resolve => setTimeout(resolve));
+    expect(message).toContain('signed in');
+  });
+
   it('remembers the open page when the session expires', async () => {
     await signIn('/content');
     auth.handleAuthFailure();
