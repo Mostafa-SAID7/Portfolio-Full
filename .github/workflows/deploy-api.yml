@@ -1,8 +1,8 @@
 name: Deploy API
 
 # Uploads PortfolioAPI to MonsterASP.NET over Web Deploy. Started by hand from
-# the Actions tab. Needs one repository secret: MONSTERASP_PASSWORD, the Web
-# Deploy password from the hosting panel. See docs/DEPLOYMENT.md, section 1.
+# the Actions tab. Needs one repository secret: MONSTERASP_PASSWORD, the
+# .publishSettings file from the hosting panel (or only its userPWD value). See docs/DEPLOYMENT.md, section 1.
 on:
   workflow_dispatch:
 
@@ -26,17 +26,33 @@ jobs:
       SITE: site99981
       HEALTH_URL: http://portfolio-market.runasp.net/api/v1/health
     steps:
-      - name: Check that the password is set
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      # First, so that a wrong password shows up before the build does.
+      - name: Check the Web Deploy sign-in
         env:
-          DEPLOY_PASSWORD: ${{ secrets.MONSTERASP_PASSWORD }}
+          DEPLOY_SECRET: ${{ secrets.MONSTERASP_PASSWORD }}
         run: |
-          if (-not $env:DEPLOY_PASSWORD) {
+          $password = ./.github/scripts/deploy-password.ps1 $env:DEPLOY_SECRET
+          if (-not $password) {
             Write-Output "::error::Add the repository secret MONSTERASP_PASSWORD first."
             exit 1
           }
 
-      - name: Check out source
-        uses: actions/checkout@v4
+          $msdeploy = "$env:ProgramFiles\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) { choco install webdeploy -y --no-progress }
+
+          # Reads one file and changes nothing.
+          $answer = & $msdeploy "-verb:dump" "-allowUntrusted" ("-source:contentPath=$env:SITE/web.config," +
+            "computerName=https://$env:SITE.siteasp.net:8172/msdeploy.axd?site=$env:SITE," +
+            "userName=$env:SITE,password=$password,authType=Basic") 2>&1 | Out-String
+          if ($answer -match "ERROR_USER_UNAUTHORIZED|\(401\)") {
+            Write-Output "::error::The host refused the password. Paste the whole .publishSettings file into MONSTERASP_PASSWORD, and check that Web Deploy is turned on in the hosting panel."
+            exit 1
+          }
+          Write-Output "The sign-in was not refused."
+          exit 0
 
       - name: Set up .NET 9
         uses: actions/setup-dotnet@v5
@@ -51,13 +67,13 @@ jobs:
 
       - name: Upload
         env:
-          DEPLOY_PASSWORD: ${{ secrets.MONSTERASP_PASSWORD }}
+          DEPLOY_SECRET: ${{ secrets.MONSTERASP_PASSWORD }}
         run: |
           $msdeploy = "$env:ProgramFiles\IIS\Microsoft Web Deploy V3\msdeploy.exe"
-          if (-not (Test-Path $msdeploy)) { choco install webdeploy -y --no-progress }
+          $password = ./.github/scripts/deploy-password.ps1 $env:DEPLOY_SECRET
 
           $server = "computerName=https://$env:SITE.siteasp.net:8172/msdeploy.axd?site=$env:SITE," +
-            "userName=$env:SITE,password=$env:DEPLOY_PASSWORD,authType=Basic,includeAcls=False"
+            "userName=$env:SITE,password=$password,authType=Basic,includeAcls=False"
           # The host documents -allowUntrusted for its Web Deploy endpoint.
           $common = "-allowUntrusted", "-retryAttempts:5", "-retryInterval:3000"
 

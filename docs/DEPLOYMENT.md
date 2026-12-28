@@ -105,6 +105,7 @@ prompts a re-login when the token expires).
 waits for `/api/v1/health`. Files that exist only on the server (`appsettings.Production.json`, `App_Data`,
 `logs`) are kept. Set it up once: copy the password from the **Visual Studio access** card (hosting panel →
 Websites → the site → Deploy, with **WebDeploy** enabled) into the repository secret `MONSTERASP_PASSWORD`.
+You can also paste the whole `.publishSettings` file as the secret; the workflow takes the password out of it.
 
 **By hand:** Re-run the publish command, upload `publish/` again, done. Pending migrations apply automatically
 at startup. **Schema changes** require a new migration — never edit an applied migration and never
