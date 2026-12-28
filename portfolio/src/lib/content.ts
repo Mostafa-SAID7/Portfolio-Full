@@ -3,14 +3,20 @@
  * credentials exclusively from the PortfolioAPI (`/api/v1/public/*`).
  * Presentation fields come from the API when present; otherwise generic defaults.
  * NO lookup into old static `src/data` catalogs (#39).
+ *
+ * Every fetcher REJECTS when the API cannot be reached. An outage must never
+ * look like an empty portfolio: React Query would keep the empty list as fresh
+ * data, real project pages would answer 404 and the sitemap would drop them.
  */
 import { useQuery } from "@tanstack/react-query";
 import { apiOrigin } from "@/lib/api-origin";
 import { PLACEHOLDER_COVER } from "@/lib/image";
-import type { CredentialItem, CredentialTab, Project } from "@/data";
+import type { CredentialItem, CredentialTab, Project, ProjectArabic } from "@/data";
 import type { SkillIcon } from "@/data/skills";
 
-const FETCH_TIMEOUT_MS = 2_000; // 2 s max — don't block SSR streaming longer
+// SSR: 2 s max, so a slow API never holds back the document (the browser asks
+// again after hydration). Browser: long enough for the API's own cold start.
+const FETCH_TIMEOUT_MS = typeof window === "undefined" ? 2_000 : 15_000;
 const STALE_TIME_MS = 5 * 60 * 1_000; // 5 min — matches router.tsx defaultOptions
 
 interface ApiProject {
@@ -40,6 +46,7 @@ interface ApiProject {
   statusAr: string | null;
   badgesEn: string[] | null;
   badgesAr: string[] | null;
+  // One bilingual list despite the "En" suffix.
   metricsEn: { labelEn: string; labelAr: string; value: string }[] | null;
   gradient: string | null;
 }
@@ -99,41 +106,27 @@ interface CacheEntry<T> {
 const contentMemoryCache = new Map<string, CacheEntry<unknown>>();
 const CACHE_TTL_MS = 60_000;
 
-async function fetchFromApi<T>(url: string): Promise<T | null> {
+async function fetchFromApi<T>(url: string): Promise<T[]> {
   try {
     const response = await fetch(url, {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      console.error(
-        `[content] API returned ${response.status} for ${url}. ` +
-          "Content will be empty until the API recovers.",
-      );
-      return null;
-    }
-    const data = (await response.json()) as T;
+    if (!response.ok) throw new Error(`API returned ${response.status}`);
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) throw new Error("API did not return a list");
     contentMemoryCache.set(url, { data, timestamp: Date.now() });
-    return data;
+    return data as T[];
   } catch (error) {
-    const isAbort =
-      error instanceof DOMException &&
-      (error.name === "AbortError" || error.name === "TimeoutError");
-
-    if (!isAbort) {
-      console.error(
-        `[content] Failed to fetch ${url}:`,
-        error,
-        "Content will be empty. Check that the API is reachable.",
-      );
-    }
-    return null;
+    console.error(`[content] Failed to fetch ${url}:`, error);
+    throw error;
   }
 }
 
-async function getJson<T>(path: string): Promise<T | null> {
+/** A list from the public API. Rejects when there is no answer and no cached copy. */
+async function getList<T>(path: string): Promise<T[]> {
   const url = `${apiOrigin()}/api/v1/public/${path}`;
-  const cached = contentMemoryCache.get(url) as CacheEntry<T> | undefined;
+  const cached = contentMemoryCache.get(url) as CacheEntry<T[]> | undefined;
   const now = Date.now();
 
   if (cached) {
@@ -141,8 +134,9 @@ async function getJson<T>(path: string): Promise<T | null> {
     if (now - cached.timestamp < CACHE_TTL_MS) {
       return cached.data;
     }
-    // If stale, return stale data immediately and revalidate in background (SWR)
-    void fetchFromApi<T>(url);
+    // If stale, return stale data immediately and revalidate in background
+    // (SWR). A failed refresh is already logged and keeps the last good copy.
+    void fetchFromApi<T>(url).catch(() => undefined);
     return cached.data;
   }
 
@@ -150,12 +144,31 @@ async function getJson<T>(path: string): Promise<T | null> {
   return fetchFromApi<T>(url);
 }
 
+/** The Arabic side of a project; blank fields are left out so callers can fall back. */
+function toArabicProject(dto: ApiProject): ProjectArabic {
+  const badges = dto.badgesEn?.length ? dto.badgesAr : dto.featured ? ["مميز"] : null;
+  const ar: ProjectArabic = {};
+  if (dto.titleAr) ar.title = dto.titleAr;
+  if (dto.descriptionAr) ar.description = dto.descriptionAr;
+  if (dto.categoryAr) ar.category = dto.categoryAr;
+  if (dto.clientAr) ar.client = dto.clientAr;
+  if (dto.typeAr) ar.type = dto.typeAr;
+  if (dto.databaseAr) ar.database = dto.databaseAr;
+  if (dto.statusAr) ar.status = dto.statusAr;
+  if (badges?.length) ar.badges = badges;
+  if (dto.metricsEn?.length) {
+    ar.metrics = dto.metricsEn.map((m) => ({ label: m.labelAr || m.labelEn, value: m.value }));
+  }
+  return ar;
+}
+
 /** API project → portfolio Project. Bilingual API fields (v2 schema). */
 function toPortfolioProject(dto: ApiProject): Project {
   const draft = {
     id: dto.slug || `api-${dto.id}`,
     apiId: dto.id,
-    // Use English title/description as canonical presentation fields
+    // English is canonical (filters, sorting, SEO); `ar` carries the Arabic copy.
+    ar: toArabicProject(dto),
     title: dto.titleEn ?? dto.titleAr ?? "",
     description: dto.descriptionEn ?? dto.descriptionAr ?? "",
     category: ((dto.categoryEn ?? dto.categoryAr) as Project["category"]) || "Other",
@@ -177,8 +190,7 @@ function toPortfolioProject(dto: ApiProject): Project {
 }
 
 export async function fetchPortfolioProjects(): Promise<Project[]> {
-  const data = await getJson<ApiProject[]>("projects");
-  if (!data || !Array.isArray(data)) return [];
+  const data = await getList<ApiProject>("projects");
   return data.filter(Boolean).map(toPortfolioProject);
 }
 
@@ -197,9 +209,8 @@ export function buildProjectMap(list: Project[]): Map<string, Project> {
   return map;
 }
 
-/** Resolve a public project link from an already-built map (O(1)). */
-export function resolvePortfolioProject(list: Project[], rawId: string): Project | undefined {
-  const id = decodeURIComponent(rawId);
+/** Resolve a public project link. `id` is the route param, already decoded by the router. */
+export function resolvePortfolioProject(list: Project[], id: string): Project | undefined {
   // Build on demand (callers that render a single project detail page call
   // this once; the map cost is negligible vs. SSR fetch latency).
   const map = buildProjectMap(list);
@@ -227,23 +238,28 @@ function iconForCategory(category?: string | null): SkillIcon {
   return ICON_BY_KEYWORD.find(([keyword]) => lower.includes(keyword))?.[1] ?? "architecture";
 }
 
-export async function fetchPortfolioSkillGroups(): Promise<
-  { title: string; icon: SkillIcon; skills: string[] }[]
-> {
-  const data = await getJson<ApiSkill[]>("skills");
-  if (!data || !Array.isArray(data)) return [];
-  const groups = new Map<string, { icon: SkillIcon; skills: string[] }>();
+export interface PortfolioSkillGroup {
+  title: string;
+  /** Arabic category name from the API; empty when the owner left it blank. */
+  titleAr: string;
+  icon: SkillIcon;
+  skills: string[];
+}
+
+export async function fetchPortfolioSkillGroups(): Promise<PortfolioSkillGroup[]> {
+  const data = await getList<ApiSkill>("skills");
+  const groups = new Map<string, Omit<PortfolioSkillGroup, "title">>();
   for (const skill of [...data].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0))) {
     if (!skill || !skill.isActive) continue;
     // Group by the canonical English category: iconForCategory matches its
     // keyword table against English strings ("front", "database", ...).
-    const cat =
-      (typeof skill.categoryEn === "string" ? skill.categoryEn.trim() : "") || "General";
+    const cat = (typeof skill.categoryEn === "string" ? skill.categoryEn.trim() : "") || "General";
     let group = groups.get(cat);
     if (!group) {
-      group = { icon: iconForCategory(cat), skills: [] };
+      group = { titleAr: "", icon: iconForCategory(cat), skills: [] };
       groups.set(cat, group);
     }
+    group.titleAr ||= skill.categoryAr?.trim() ?? "";
     const name = typeof skill.nameEn === "string" ? skill.nameEn : "";
     if (name) {
       group.skills.push(name);
@@ -272,8 +288,7 @@ function toCredentialItem(c: ApiCredential): CredentialItem {
 }
 
 export async function fetchPortfolioCredentials(): Promise<CredentialItem[]> {
-  const data = await getJson<ApiCredential[]>("credentials");
-  if (!data || !Array.isArray(data)) return [];
+  const data = await getList<ApiCredential>("credentials");
   return data.filter(Boolean).map(toCredentialItem);
 }
 
@@ -286,11 +301,7 @@ export function usePortfolioProjects(): Project[] {
   return data ?? [];
 }
 
-export function usePortfolioSkillGroups(): {
-  title: string;
-  icon: SkillIcon;
-  skills: string[];
-}[] {
+export function usePortfolioSkillGroups(): PortfolioSkillGroup[] {
   const { data } = useQuery({
     queryKey: ["content", "skill-groups"],
     queryFn: fetchPortfolioSkillGroups,
@@ -299,13 +310,17 @@ export function usePortfolioSkillGroups(): {
   return data ?? [];
 }
 
-export async function fetchPortfolioCategories(): Promise<string[]> {
-  const data = await getJson<ApiCategory[]>("categories");
-  if (!data || !Array.isArray(data)) return [];
+export interface PortfolioCategory {
+  /** English name: what every project's `category` is compared with. */
+  name: string;
+  nameAr: string;
+}
+
+export async function fetchPortfolioCategories(): Promise<PortfolioCategory[]> {
+  const data = await getList<ApiCategory>("categories");
   return data
-    .filter((c) => c?.isActive)
-    .map((c) => c.nameEn)
-    .filter((name) => typeof name === "string" && name.length > 0);
+    .filter((c) => c?.isActive && c.nameEn)
+    .map((c) => ({ name: c.nameEn, nameAr: c.nameAr ?? "" }));
 }
 
 export function usePortfolioCredentials(): CredentialItem[] {
@@ -317,7 +332,7 @@ export function usePortfolioCredentials(): CredentialItem[] {
   return data ?? [];
 }
 
-export function usePortfolioCategories(): string[] {
+export function usePortfolioCategories(): PortfolioCategory[] {
   const { data } = useQuery({
     queryKey: ["content", "categories"],
     queryFn: fetchPortfolioCategories,

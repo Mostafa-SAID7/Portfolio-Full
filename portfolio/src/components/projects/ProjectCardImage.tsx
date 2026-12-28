@@ -15,7 +15,7 @@ export function ProjectCardImage({
   compact = false,
   priority = false,
 }: ProjectCardImageProps) {
-  const { category } = useLocalizedContent();
+  const { projectCategory } = useLocalizedContent();
   return (
     <div
       className={`relative overflow-hidden rounded-xl border border-border ${compact ? "h-36" : "h-48"}`}
@@ -33,7 +33,7 @@ export function ProjectCardImage({
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
       <span className="type-micro absolute start-3 top-3 rounded-xl bg-black/40 backdrop-blur-md px-3 py-1 text-white border border-white/20">
-        {category(project.category)}
+        {projectCategory(project)}
       </span>
     </div>
   );

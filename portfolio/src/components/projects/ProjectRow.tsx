@@ -16,7 +16,7 @@ interface ProjectRowProps {
 /** Horizontal project entry used by the list view. */
 export function ProjectRow({ project, index }: ProjectRowProps) {
   const { tr } = useI18n();
-  const { projectTitle, projectDescription, projectType } = useLocalizedContent();
+  const { projectTitle, projectDescription, projectType, projectClient } = useLocalizedContent();
   const reduce = useReducedMotion();
 
   return (
@@ -38,8 +38,8 @@ export function ProjectRow({ project, index }: ProjectRowProps) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
-          <Tag>{projectType(project.type)}</Tag>
-          {project.client && <Tag {...latinProps}>{project.client}</Tag>}
+          <Tag>{projectType(project)}</Tag>
+          {project.client && <Tag {...latinProps}>{projectClient(project)}</Tag>}
         </div>
         <p className="type-body mt-2 line-clamp-2 text-card-foreground/85">
           {projectDescription(project)}

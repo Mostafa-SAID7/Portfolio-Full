@@ -1,10 +1,7 @@
 /**
  * UI label maps for Arabic (categories, types, statuses, skill group titles).
- * Per-project Arabic copy (`projectAr`) is retired — API bilingual fields own content (#39).
+ * Fallbacks only: Arabic written in the dashboard comes with the API rows (#39).
  */
-
-/** @deprecated Empty; use API title/description. Kept for localize.tsx compat. */
-export const projectAr: Record<string, { title: string; description: string }> = {};
 
 export const categoryAr: Record<string, string> = {
   All: "الكل",

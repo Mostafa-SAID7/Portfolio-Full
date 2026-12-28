@@ -13,6 +13,7 @@ import {
 import type { Project } from "@/data";
 import type { ProjectDetailContent } from "@/data/project-details";
 import { useI18n } from "@/lib/i18n";
+import { useLocalizedContent } from "@/lib/localize";
 
 interface ProjectBriefProps {
   project: Project;
@@ -23,6 +24,7 @@ interface ProjectBriefProps {
 /** Sticky sidebar summarising the engagement and linking out. */
 export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps) {
   const { tr } = useI18n();
+  const L = useLocalizedContent();
 
   return (
     <aside className="space-y-8 lg:sticky lg:top-24 lg:col-span-4 lg:self-start lg:h-fit">
@@ -33,7 +35,7 @@ export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps
           <div className="relative z-10 space-y-8">
             {project.client && (
               <BriefRow icon={Briefcase} label={tr("project.detail.client")}>
-                {project.client}
+                {L.projectClient(project)}
               </BriefRow>
             )}
 
@@ -47,7 +49,7 @@ export function ProjectBrief({ project, detail, hasLiveSite }: ProjectBriefProps
 
             {project.database && (
               <BriefRow icon={Database} label={tr("project.detail.db")}>
-                {project.database}
+                {L.projectDatabase(project)}
               </BriefRow>
             )}
 

@@ -16,16 +16,18 @@ import {
 // Below-fold sections: lazy-loaded to remove their icons & framer-motion
 // from the hydration critical path. Hero + Projects stay eager (above fold).
 const AboutPreview = lazy(() =>
-  import("@/components/sections/home/AboutPreview").then((m) => ({ default: m.AboutPreview }))
+  import("@/components/sections/home/AboutPreview").then((m) => ({ default: m.AboutPreview })),
 );
 const SkillsPreview = lazy(() =>
-  import("@/components/sections/home/SkillsPreview").then((m) => ({ default: m.SkillsPreview }))
+  import("@/components/sections/home/SkillsPreview").then((m) => ({ default: m.SkillsPreview })),
 );
 const ExperiencePreview = lazy(() =>
-  import("@/components/sections/home/ExperiencePreview").then((m) => ({ default: m.ExperiencePreview }))
+  import("@/components/sections/home/ExperiencePreview").then((m) => ({
+    default: m.ExperiencePreview,
+  })),
 );
 const ContactCta = lazy(() =>
-  import("@/components/sections/home/ContactCta").then((m) => ({ default: m.ContactCta }))
+  import("@/components/sections/home/ContactCta").then((m) => ({ default: m.ContactCta })),
 );
 const heroIsoAvif = "/images/hero-iso.avif";
 
@@ -35,11 +37,13 @@ const DESCRIPTION =
 export const Route = createFileRoute("/")({
   // Pre-warm all home page data in parallel during SSR so components
   // hydrate from cache instantly — no client-side waterfall fetches.
+  // Prefetch, not ensure: when the API is down the page still renders and the
+  // browser retries, instead of the whole route failing.
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(portfolioProjectsQuery),
-      queryClient.ensureQueryData(portfolioSkillGroupsQuery),
-      queryClient.ensureQueryData(portfolioCredentialsQuery),
+      queryClient.prefetchQuery(portfolioProjectsQuery),
+      queryClient.prefetchQuery(portfolioSkillGroupsQuery),
+      queryClient.prefetchQuery(portfolioCredentialsQuery),
     ]),
   head: () => {
     const seo = pageSeo({

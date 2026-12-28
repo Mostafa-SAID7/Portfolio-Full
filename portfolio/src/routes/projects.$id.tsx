@@ -28,11 +28,14 @@ import { ProjectBrief } from "@/components/projects/detail/ProjectBrief";
 import { RelatedProjects } from "@/components/projects/detail/RelatedProjects";
 import { ProjectPager } from "@/components/projects/detail/ProjectPager";
 import { useI18n } from "@/lib/i18n";
+import { useLocalizedContent } from "@/lib/localize";
 import { pageSeo } from "@/lib/seo";
-import { absoluteUrl } from "@/lib/site";
+import { SITE, absoluteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/projects/$id")({
   loader: async ({ context, params }) => {
+    // Rejects while the API is down, so visitors get the retryable error page
+    // and crawlers a 5xx. Only a list we really received can prove a 404.
     const list = await context.queryClient.ensureQueryData(portfolioProjectsQuery);
     const project = resolvePortfolioProject(list, params.id);
     if (!project) throw notFound();
@@ -41,11 +44,14 @@ export const Route = createFileRoute("/projects/$id")({
     }
     return { project };
   },
-  head: ({ params, loaderData }) => {
+  head: ({ params, loaderData, match }) => {
     const project = loaderData?.project;
     if (!project) {
       return {
-        meta: [{ title: "Project not found" }, { name: "robots", content: "noindex" }],
+        meta: [
+          { title: match.status === "notFound" ? "Project not found" : SITE.name },
+          { name: "robots", content: "noindex" },
+        ],
       };
     }
     const title = `${project.title} | Marketplace Systems Architect`;
@@ -85,6 +91,7 @@ export const Route = createFileRoute("/projects/$id")({
 
 function ProjectNotFound() {
   const { tr } = useI18n();
+  const { projectTitle } = useLocalizedContent();
   const projects = usePortfolioProjects();
 
   return (
@@ -97,8 +104,10 @@ function ProjectNotFound() {
         </CtaLink>
 
         {projects.length > 0 && (
-          <div className="mt-10 w-full max-w-2xl text-left">
-            <p className="mb-4 text-center text-sm text-soft">These projects are live right now:</p>
+          <div className="mt-10 w-full max-w-2xl text-start">
+            <p className="mb-4 text-center text-sm text-soft">
+              {tr("project.notFound.suggestions")}
+            </p>
             <ul className="grid gap-2 sm:grid-cols-2">
               {projects.slice(0, 8).map((item) => (
                 <li key={item.id}>
@@ -107,7 +116,7 @@ function ProjectNotFound() {
                     params={{ id: item.id }}
                     className="block rounded-xl border border-line/10 px-4 py-3 text-sm text-ink transition hover:border-accent/40 hover:text-accent"
                   >
-                    {item.title}
+                    {projectTitle(item)}
                   </Link>
                 </li>
               ))}
@@ -121,8 +130,9 @@ function ProjectNotFound() {
 
 function ProjectDetail() {
   const { project } = Route.useLoaderData();
+  const L = useLocalizedContent();
   const projects = usePortfolioProjects();
-  const detail = getProjectDetail(project);
+  const detail = getProjectDetail(project, L);
   const related = getRelatedProjects(project, projects);
 
   const hasLiveSite = project.live !== "#";

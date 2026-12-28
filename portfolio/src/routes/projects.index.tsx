@@ -21,10 +21,12 @@ export const Route = createFileRoute("/projects/")({
   // renders (never a bundled catalog fallback).
   // Pre-warm both projects and categories in parallel during SSR.
   // ProjectFilterChips (categories) was previously a client-side waterfall fetch.
+  // Prefetch, not ensure: when the API is down the page still renders and the
+  // browser retries, instead of the whole route failing.
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(portfolioProjectsQuery),
-      queryClient.ensureQueryData(portfolioCategoriesQuery),
+      queryClient.prefetchQuery(portfolioProjectsQuery),
+      queryClient.prefetchQuery(portfolioCategoriesQuery),
     ]),
   head: () =>
     pageSeo({

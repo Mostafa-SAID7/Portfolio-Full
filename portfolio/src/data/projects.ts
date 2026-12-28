@@ -11,6 +11,19 @@ export type ProjectCategory =
   /** Projects from the API/dashboard without a narrower category. */
   | "Other";
 
+/** Arabic copy of a project's text, as written in the dashboard. */
+export interface ProjectArabic {
+  title?: string;
+  description?: string;
+  category?: string;
+  client?: string;
+  type?: string;
+  database?: string;
+  status?: string;
+  badges?: string[];
+  metrics?: { label: string; value: string }[];
+}
+
 export interface Project {
   id: string;
   /** @deprecated Removed with static catalog (#39). Kept optional for type compat. */
@@ -31,6 +44,7 @@ export interface Project {
   image?: string;
   metrics?: { label: string; value: string }[];
   gradient?: string;
+  ar?: ProjectArabic;
 }
 
 /**
