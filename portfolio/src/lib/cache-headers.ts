@@ -182,9 +182,11 @@ export function withCacheHeaders(request: Request, response: Response): Response
     addVary(headers, "Accept-Encoding");
     // The document policy (public vs private) is derived from the request's
     // credentials, so a shared cache must key on them — otherwise one
-    // visitor's variant can be replayed to another.
+    // visitor's variant can be replayed to another. A first visit is rendered
+    // in the browser's language, so that is part of the key too.
     if (value === DOCUMENT || value === PRIVATE_DOCUMENT) {
       addVary(headers, "Cookie");
+      addVary(headers, "Accept-Language");
     }
   });
 }
