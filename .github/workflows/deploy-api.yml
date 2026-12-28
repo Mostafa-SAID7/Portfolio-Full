@@ -65,6 +65,16 @@ jobs:
       - name: Publish
         run: dotnet publish PortfolioAPI/src/PortfolioAPI/PortfolioAPI.csproj --configuration Release --output publish
 
+      # Without it every image upload fails on the server.
+      - name: Check the Windows image library
+        run: |
+          foreach ($file in "win-x64", "win-x86") {
+            if (-not (Test-Path "publish/runtimes/$file/native/libSkiaSharp.dll")) {
+              Write-Output "::error::libSkiaSharp.dll for $file is missing from the published files."
+              exit 1
+            }
+          }
+
       # Optional. Without the two secrets the server keeps its own settings.
       - name: Add the Google Analytics settings
         env:

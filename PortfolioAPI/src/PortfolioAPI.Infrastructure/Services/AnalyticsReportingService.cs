@@ -25,6 +25,11 @@ namespace PortfolioAPI.Infrastructure.Services
         public string ServiceAccountEmail { get; set; } = string.Empty;
         /// <summary>PEM private key of the service account.</summary>
         public string PrivateKey { get; set; } = string.Empty;
+        /// <summary>
+        /// GA4 data stream to report on. Without it the numbers cover every site
+        /// that shares the property.
+        /// </summary>
+        public string StreamId { get; set; } = string.Empty;
         /// <summary>How long a successful report is reused (the freshness window).</summary>
         public int CacheSeconds { get; set; } = 300;
     }
@@ -358,6 +363,15 @@ namespace PortfolioAPI.Infrastructure.Services
                 ["keepEmptyRows"] = false
             };
             if (limit.HasValue) payload["limit"] = limit.Value;
+
+            var streamId = _options.CurrentValue.StreamId;
+            if (!string.IsNullOrWhiteSpace(streamId))
+            {
+                payload["dimensionFilter"] = new
+                {
+                    filter = new { fieldName = "streamId", stringFilter = new { matchType = "EXACT", value = streamId } }
+                };
+            }
 
             using var request = new HttpRequestMessage(HttpMethod.Post, string.Format(CultureInfo.InvariantCulture, ReportEndpoint, propertyId))
             {
