@@ -38,15 +38,18 @@ export function SmartImage({
 }: SmartImageProps) {
   const resolved = resolveImage(src);
   const imgRef = useRef<HTMLImageElement>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    resolved ? "loading" : "error",
-  );
+  // The outcome is stored with its URL, so a new `src` starts loading again.
+  const url = resolved?.src;
+  const [settled, setSettled] = useState<{ url: string; status: "ready" | "error" } | null>(null);
+  const status = !url ? "error" : settled?.url === url ? settled.status : "loading";
+  const settle = (next: "ready" | "error") => url && setSettled({ url, status: next });
 
-  // Images restored from cache can finish before React attaches onLoad.
+  // Server-rendered images can load, or fail, before React attaches handlers.
   useEffect(() => {
     const node = imgRef.current;
-    if (node?.complete && node.naturalWidth > 0) setStatus("ready");
-  }, [resolved?.src]);
+    if (!url || !node?.complete) return;
+    setSettled({ url, status: node.naturalWidth > 0 ? "ready" : "error" });
+  }, [url]);
 
   const gradient = fallbackStyle || "var(--gradient-media)";
 
@@ -80,8 +83,8 @@ export function SmartImage({
             decoding={priority ? "sync" : "async"}
             fetchPriority={priority ? "high" : "low"}
             draggable={false}
-            onLoad={() => setStatus("ready")}
-            onError={() => setStatus("error")}
+            onLoad={() => settle("ready")}
+            onError={() => settle("error")}
             className={cn(
               "size-full object-cover transition-opacity duration-500",
               status === "ready" ? "opacity-100" : "opacity-0",
