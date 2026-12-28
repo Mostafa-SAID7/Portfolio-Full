@@ -60,11 +60,12 @@ export function LottieIcon({
   const [Player, setPlayer] = useState<
     typeof import("@lottiefiles/dotlottie-react").DotLottieReact | null
   >(null);
-  const [data, setData] = useState<ArrayBuffer | null>(() => getCachedLottie(src) ?? null);
-
-  useEffect(() => {
-    setData(getCachedLottie(src) ?? null);
-  }, [src]);
+  // Stored with its URL, so a new `src` never plays the previous animation.
+  const [loaded, setLoaded] = useState<{ src: string; bytes: ArrayBuffer } | null>(() => {
+    const bytes = getCachedLottie(src);
+    return bytes ? { src, bytes } : null;
+  });
+  const data = loaded?.src === src ? loaded.bytes : null;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -90,7 +91,7 @@ export function LottieIcon({
           .then(([lib, buf]) => {
             if (cancelled) return;
             setPlayer(() => lib.DotLottieReact);
-            setData(buf);
+            setLoaded({ src, bytes: buf });
           })
           .catch(() => {
             startedRef.current = false;
@@ -139,6 +140,9 @@ export function LottieIcon({
 
     return () => {
       cancelled = true;
+      // This run's load is abandoned, so the next run has to start its own
+      // (StrictMode re-runs effects; `src` can change too).
+      startedRef.current = false;
       if (idleHandle) window.clearTimeout(idleHandle);
       io.disconnect();
       host.removeEventListener("pointerdown", onIntent);
