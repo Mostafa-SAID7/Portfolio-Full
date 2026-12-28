@@ -15,7 +15,9 @@ namespace PortfolioAPI.Application.DTOs
         public double EngagementRate { get; set; }
         public double AverageEngagementSeconds { get; set; }
         public int ContactConversions { get; set; }
-        public AnalyticsOverviewDto Previous { get; set; } = new();
+        // Must stay nullable: a `new()` initialiser here builds another overview,
+        // which builds another one, until the process dies with a stack overflow.
+        public AnalyticsOverviewDto? Previous { get; set; }
         public DateTime GeneratedAt { get; set; }
     }
 }
