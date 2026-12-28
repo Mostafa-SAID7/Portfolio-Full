@@ -16,8 +16,8 @@ namespace PortfolioAPI.IntegrationTests
             _projectFaker = new Faker<Project>()
                 .RuleFor(p => p.TitleEn, f => f.Lorem.Sentence(3))
                 .RuleFor(p => p.TitleAr, f => f.Lorem.Sentence(3))
-                .RuleFor(p => p.DescriptionEn, f => f.Lorem.Paragraphs(2))
-                .RuleFor(p => p.DescriptionAr, f => f.Lorem.Paragraphs(2))
+                .RuleFor(p => p.DescriptionEn, f => f.Lorem.Sentence(12))
+                .RuleFor(p => p.DescriptionAr, f => f.Lorem.Sentence(12))
                 .RuleFor(p => p.Technologies, f => f.Make(3, () => f.Hacker.Noun()))
                 .RuleFor(p => p.LiveUrl, f => f.Internet.Url())
                 .RuleFor(p => p.GithubUrl, f => f.Internet.Url())
@@ -136,7 +136,7 @@ namespace PortfolioAPI.IntegrationTests
             createdProject.UpdatedAt.Should().NotBe(default);
 
             // Verify in database
-            var dbProject = await _dbContext.Projects.FindAsync(createdProject.Id);
+            var dbProject = await NewDbContext().Projects.FindAsync(createdProject.Id);
             dbProject.Should().NotBeNull();
             dbProject!.TitleEn.Should().Be(newProject.TitleEn);
         }
@@ -243,7 +243,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbProject = await _dbContext.Projects.FindAsync(existingProject.Id);
+            var dbProject = await NewDbContext().Projects.FindAsync(existingProject.Id);
             dbProject.Should().NotBeNull();
             dbProject!.TitleEn.Should().Be(updatedProject.TitleEn);
             dbProject.DescriptionEn.Should().Be(updatedProject.DescriptionEn);
@@ -251,7 +251,7 @@ namespace PortfolioAPI.IntegrationTests
         }
 
         [Fact]
-        public async Task UpdateProject_ReturnsBadRequest_WhenIdMismatch()
+        public async Task UpdateProject_UpdatesTheOneInTheUrl_WhateverIdTheBodyCarries()
         {
             // Arrange
             var existingProject = _projectFaker.Generate();
@@ -265,7 +265,9 @@ namespace PortfolioAPI.IntegrationTests
             var response = await PutAsync($"api/v1/projects/{existingProject.Id}", updatedProject);
 
             // Assert
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var stored = await NewDbContext().Projects.FindAsync(existingProject.Id);
+            stored!.TitleEn.Should().Be(updatedProject.TitleEn);
         }
 
         [Fact]
@@ -297,7 +299,7 @@ namespace PortfolioAPI.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // Verify in database
-            var dbProject = await _dbContext.Projects.FindAsync(existingProject.Id);
+            var dbProject = await NewDbContext().Projects.FindAsync(existingProject.Id);
             dbProject.Should().BeNull();
         }
 

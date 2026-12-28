@@ -1,15 +1,14 @@
 using System.Net.Http.Headers;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
 using Testcontainers.MsSql;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PortfolioAPI.Auth;
 using PortfolioAPI.Core.Entities;
 using PortfolioAPI.Core.Interfaces;
 using PortfolioAPI.Application.Interfaces;
@@ -20,22 +19,39 @@ using Xunit;
 
 namespace PortfolioAPI.IntegrationTests
 {
+    /// <summary>
+    /// One SQL Server container for the whole run. Starting one takes far longer
+    /// than any test, so tests share it and each gets a database of its own. That
+    /// also lets the test classes run in parallel. Testcontainers removes it
+    /// when the run ends.
+    /// </summary>
+    public static class SqlServer
+    {
+        private static readonly Lazy<Task<string>> Server = new(async () =>
+        {
+            var container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+            await container.StartAsync();
+            return container.GetConnectionString();
+        });
+
+        public static async Task<string> NewDatabaseAsync() =>
+            new SqlConnectionStringBuilder(await Server.Value)
+            {
+                InitialCatalog = $"test_{Guid.NewGuid():N}"
+            }.ConnectionString;
+    }
+
     public class TestBase : IAsyncLifetime
     {
-        private readonly MsSqlContainer _dbContainer;
-        protected readonly WebApplicationFactory<Program> _factory;
-        protected readonly HttpClient _client;
-        protected readonly IServiceScope _scope;
-        protected readonly PortfolioDbContext _dbContext;
+        protected WebApplicationFactory<Program> _factory = null!;
+        protected HttpClient _client = null!;
+        protected IServiceScope _scope = null!;
+        protected PortfolioDbContext _dbContext = null!;
+        protected readonly TestEmailService _emails = new();
 
-        public TestBase()
+        public async Task InitializeAsync()
         {
-            // Configure SQL Server test container (Testcontainers v3 API)
-            _dbContainer = new MsSqlBuilder()
-                .WithPassword("Strong_password_123!")
-                .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
-                .WithCleanUp(true)
-                .Build();
+            var connectionString = await SqlServer.NewDatabaseAsync();
 
             // Configure web application factory with test container
             _factory = new WebApplicationFactory<Program>()
@@ -54,18 +70,18 @@ namespace PortfolioAPI.IntegrationTests
                         // Add test database context
                         services.AddDbContext<PortfolioDbContext>(options =>
                         {
-                            options.UseSqlServer(_dbContainer.GetConnectionString());
+                            options.UseSqlServer(connectionString);
                         });
 
                         // Replace services with test implementations if needed
-                        services.Replace(ServiceDescriptor.Scoped<IEmailService, TestEmailService>());
+                        services.Replace(ServiceDescriptor.Singleton<IEmailService>(_emails));
                         services.Replace(ServiceDescriptor.Scoped<IFileStorageService, TestFileStorageService>());
                     });
 
                     builder.UseConfiguration(new ConfigurationBuilder()
                         .AddInMemoryCollection(new Dictionary<string, string?>
                         {
-                            ["ConnectionStrings:DefaultConnection"] = _dbContainer.GetConnectionString(),
+                            ["ConnectionStrings:DefaultConnection"] = connectionString,
                             ["EmailSettings:SmtpServer"] = "localhost",
                             ["EmailSettings:SmtpPort"] = "1025",
                             ["EmailSettings:Username"] = "test@example.com",
@@ -81,38 +97,53 @@ namespace PortfolioAPI.IntegrationTests
                         .Build());
                 });
 
-            _client = _factory.CreateClient();
+            // Admin endpoints need a token, so requests are signed in by default.
+            _client = await StartAsync();
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                _factory.Services.GetRequiredService<ITokenService>().IssueToken("admin", "admin@example.com").Token);
             _scope = _factory.Services.CreateScope();
             _dbContext = _scope.ServiceProvider.GetRequiredService<PortfolioDbContext>();
+
+            // Startup has created and migrated the database.
+            await ClearSeedDataAsync();
         }
 
-        public async Task InitializeAsync()
+        // The database goes away with the container, so dropping it is wasted time.
+        public Task DisposeAsync()
         {
-            await _dbContainer.StartAsync();
-
-            // Ensure database is created and migrations are applied
-            await _dbContext.Database.MigrateAsync();
-
-            // Seed test data if needed
-            await SeedTestDataAsync();
-        }
-
-        public async Task DisposeAsync()
-        {
-            await _dbContainer.StopAsync();
-            await _dbContainer.DisposeAsync();
             _scope.Dispose();
             _factory.Dispose();
+            return Task.CompletedTask;
         }
 
-        protected virtual async Task SeedTestDataAsync()
+        /// <summary>A context with nothing tracked, to read what is really in the database.</summary>
+        protected PortfolioDbContext NewDbContext() =>
+            _factory.Services.CreateScope().ServiceProvider.GetRequiredService<PortfolioDbContext>();
+
+        // Program.cs sets the static bootstrap logger, which each host freezes as
+        // it starts, so two hosts must not start at the same time.
+        private static readonly SemaphoreSlim Startup = new(1, 1);
+
+        private async Task<HttpClient> StartAsync()
         {
-            // Override in derived classes to seed specific test data
+            await Startup.WaitAsync();
+            try
+            {
+                return _factory.CreateClient();
+            }
+            finally
+            {
+                Startup.Release();
+            }
         }
 
-        protected async Task<T> GetServiceAsync<T>() where T : notnull
+        /// <summary>Tests start with nothing in these tables; startup fills them with demo data.</summary>
+        protected virtual async Task ClearSeedDataAsync()
         {
-            return _scope.ServiceProvider.GetRequiredService<T>();
+            await _dbContext.Projects.ExecuteDeleteAsync();
+            await _dbContext.Skills.ExecuteDeleteAsync();
+            await _dbContext.Contacts.ExecuteDeleteAsync();
         }
 
         protected async Task<HttpResponseMessage> GetAsync(string uri, string? token = null)
