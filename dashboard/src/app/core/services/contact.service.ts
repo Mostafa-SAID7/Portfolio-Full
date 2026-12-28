@@ -29,8 +29,10 @@ export class ContactService {
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
 
-  /** In-flight request, shared by concurrent callers (see loadMessages). */
-  private inFlight?: Observable<ContactMessage[]>;
+  /** In-flight request, shared by concurrent callers of the same view (see loadMessages). */
+  private inFlight?: { key: string; request: Observable<ContactMessage[]> };
+  /** Identifies the newest view that was asked for; older answers are ignored. */
+  private latestRequest = 0;
   /** Timestamp of the last successful load (freshness window). */
   private lastLoadedAt = 0;
   /** Parameters the cached page was loaded with (fresh only within same view). */
@@ -62,7 +64,8 @@ export class ContactService {
    *
    * - ordering and the unread filter are done by the API in SQL — the client
    *   no longer downloads the whole table and paginates in memory;
-   * - concurrent callers share ONE request;
+   * - concurrent callers of the same page and filter share ONE request;
+   * - a newer page or filter wins: the older answer never overwrites it;
    * - a recently loaded page is served from memory (see FRESH_MS) so the
    *   shell and the pages do not both hit the API on every page load;
    * - `force: true` always refetches (used by the manual reload).
@@ -76,12 +79,16 @@ export class ContactService {
     const unread = options.unread ?? false;
     const key = `${page}|${pageSize}|${unread}`;
 
-    if (this.inFlight) {
-      return this.inFlight;
+    if (this.inFlight?.key === key) {
+      return this.inFlight.request;
     }
 
     const fresh = key === this.lastKey && Date.now() - this.lastLoadedAt < ContactService.FRESH_MS;
+    const requestId = ++this.latestRequest;
+    const isLatest = () => requestId === this.latestRequest;
     if (!options.force && fresh) {
+      this.inFlight = undefined;
+      this.loadingSignal.set(false);
       return of(this.messagesSignal());
     }
 
@@ -98,30 +105,33 @@ export class ContactService {
       .pipe(
         map(response => {
           const items = response.body ?? [];
-          const total = Number(response.headers.get('X-Total-Count'));
+          if (!isLatest()) return items;
           // Fall back to the page length when the header is missing
-          // (proxies sometimes strip custom headers).
+          // (proxies sometimes strip custom headers). Number(null) is 0, so
+          // the missing header has to be checked before converting.
+          const header = response.headers.get('X-Total-Count');
+          const total = header === null ? NaN : Number(header);
           this.totalCountSignal.set(Number.isFinite(total) ? total : items.length);
-          return items;
-        }),
-        tap(items => {
           this.messagesSignal.set(items);
           this.lastLoadedAt = Date.now();
           this.lastKey = key;
           this.loadingSignal.set(false);
+          return items;
         }),
         catchError(err => {
-          this.errorSignal.set(err?.error?.message ?? err?.message ?? 'Failed to load messages.');
-          this.loadingSignal.set(false);
+          if (isLatest()) {
+            this.errorSignal.set(err?.error?.message ?? err?.message ?? 'Failed to load messages.');
+            this.loadingSignal.set(false);
+          }
           return throwError(() => err);
         }),
         finalize(() => {
-          this.inFlight = undefined;
+          if (isLatest()) this.inFlight = undefined;
         }),
         shareReplay({ bufferSize: 1, refCount: false })
       );
 
-    this.inFlight = request;
+    this.inFlight = { key, request };
     return request;
   }
 
