@@ -38,7 +38,7 @@ export class AnalyticsComponent {
   readonly devices = computed(() => this.report()?.devices ?? []);
   readonly events = computed(() => this.report()?.events ?? []);
   /** The busiest day, which fills the height of the trend chart. */
-  readonly peakViews = computed(() => Math.max(1, ...this.trend().map(point => point.pageViews)));
+  readonly peakViews = computed(() => Math.max(0, ...this.trend().map(point => point.pageViews)));
   /** The days the numbers on screen belong to, which may still be the earlier choice. */
   readonly shownRange = computed(() => {
     const range = this.overview()?.range;

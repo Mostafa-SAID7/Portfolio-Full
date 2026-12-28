@@ -79,4 +79,13 @@ describe('AnalyticsComponent', () => {
     expect(text()).toContain('Analytics not configured');
     expect(text()).not.toContain('Traffic trend');
   });
+
+  it('says there are no page views instead of drawing an empty chart', () => {
+    const quiet = report('2026-12-01', '2026-12-28', 0);
+    pending()[0].flush({ ...quiet, trend: quiet.trend.map(point => ({ ...point, pageViews: 0 })) });
+    fixture.detectChanges();
+
+    expect(text()).toContain('No page views in this period yet.');
+    expect(fixture.nativeElement.querySelector('svg[aria-label="Traffic trend chart"]')).toBeNull();
+  });
 });
