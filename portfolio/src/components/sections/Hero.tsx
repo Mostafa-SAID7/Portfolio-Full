@@ -1,4 +1,4 @@
-import { Download, Play, Trophy } from "lucide-react";
+import { Download, Play } from "lucide-react";
 const heroIso = "/images/hero-iso.webp";
 const heroIsoAvif = "/images/hero-iso.avif";
 import { useI18n } from "@/lib/i18n";
@@ -23,28 +23,19 @@ export function Hero() {
             <span className="sr-only"> — {tr("hero.subtitle")}</span>
           </h1>
 
-          {/* Subtitle & Trophy Badge */}
+          {/* Subtitle & actions */}
           <div className="type-in type-delay-2 mt-6 flex flex-col items-center lg:items-start gap-4">
-            <div className="flex items-center gap-3">
-              <p className="max-w-md type-lead text-foreground/90 text-center lg:text-start">
-                {tr("hero.subtitle")}
-              </p>
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/10 border border-border text-foreground">
-                <Trophy className="size-4 text-primary" />
-              </div>
-            </div>
+            <p className="max-w-lg type-lead text-foreground/90">{tr("hero.subtitle")}</p>
 
             {/* Primary actions: view work + download CV, inline on one line */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            <div className="mt-4 btn-row lg:justify-start">
               <a href="#works" className="group btn-surface">
                 <span className="grid size-7 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-transform duration-300 group-hover:rotate-12">
                   <Play
                     className={`size-3.5 fill-primary-foreground text-primary-foreground ${dir === "rtl" ? "me-0.5 rotate-180" : "ms-0.5"}`}
                   />
                 </span>
-                <span className="whitespace-nowrap type-label text-card-foreground">
-                  {tr("hero.cta")}
-                </span>
+                <span className="whitespace-nowrap">{tr("hero.cta")}</span>
               </a>
 
               <a
@@ -57,9 +48,7 @@ export function Hero() {
                 <span className="grid size-7 place-items-center rounded-xl bg-primary-foreground/15 text-primary-foreground transition-transform duration-300 group-hover:translate-y-0.5">
                   <Download className="size-3.5" />
                 </span>
-                <span className="whitespace-nowrap type-label text-primary-foreground">
-                  {tr("hero.cv")}
-                </span>
+                <span className="whitespace-nowrap">{tr("hero.cv")}</span>
               </a>
             </div>
           </div>

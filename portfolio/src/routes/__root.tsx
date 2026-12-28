@@ -189,39 +189,29 @@ const webFontsBootstrapScript = `(function(){var l=document.createElement("link"
 const DM_SANS_WOFF2_URL =
   "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2";
 
+/**
+ * Styles for the frames painted before the app stylesheet arrives.
+ *
+ * Everything sits in `@layer critical`, the first layer of the document, so
+ * styles.css always wins once it is there. Unlayered rules here used to beat
+ * every Tailwind utility: headings lost their margins, containers gained a
+ * second gutter and the light theme kept the dark theme's accent. Values must
+ * match the tokens in styles.css, otherwise the page shifts when it loads.
+ */
 const CRITICAL_CSS = `
-:root{--font-sans:"DM Sans",system-ui,-apple-system,sans-serif;--font-display:"Oswald","Archivo",system-ui,-apple-system,sans-serif;--background:#14100d;--foreground:#f4ece4;--primary:#f0834e;--accent:#f0834e;--border:rgba(245,237,230,0.1);--spacing:0.25rem;--leading-relaxed:1.625;--nav-h:4.5rem}
-html.light{--background:#faf6f1;--foreground:#1c1511;--primary:#f0834e;--accent:#f0834e;--border:rgba(28,21,17,0.1)}
+@layer critical{
+:root{--font-sans:"DM Sans",system-ui,-apple-system,sans-serif;--font-display:"Oswald","Archivo",system-ui,-apple-system,sans-serif;--background:#14100d;--foreground:#f4ece4;--accent:#f0834e;--gutter:clamp(1rem,4vw,3rem);--nav-h:4.5rem}
+html.light{--background:#faf6f1;--foreground:#23190f;--accent:#b04a1b}
 *,::before,::after{box-sizing:border-box}
 body{margin:0;background-color:var(--background);color:var(--foreground);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
 .nav-offset{padding-top:clamp(5.5rem,8vw,7rem)}
-.section-y{padding-block:clamp(3rem,6vw,5.5rem)}
-.section-shell{position:relative}
-.container-page{width:100%;max-width:72rem;margin-inline:auto;padding-inline:1.5rem}
-.container-prose{width:100%;max-inline-size:56rem;margin-inline:auto}
-header.max-w-2xl{max-width:42rem;margin-bottom:2rem;display:block}
+.section-shell,.page-gutter{padding-inline:var(--gutter)}
+.container-page{width:100%;max-width:72rem;margin-inline:auto}
 .text-center{text-align:center}
-@media(min-width:768px){.md\\:text-start{text-align:start}}
-.mb-2{margin-bottom:0.5rem}
-.mt-2{margin-top:calc(var(--spacing)*2)}
-.eyebrow{display:inline-block;font-size:0.6875rem;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;border-radius:0.75rem;background-color:rgba(245,237,230,0.1);color:var(--primary);border:1px solid var(--border);padding:0.25rem 0.75rem}
-.type-h1{font-family:var(--font-display);font-size:clamp(2.25rem,6vw,4.25rem);font-weight:700;line-height:1.02;letter-spacing:-0.015em;text-transform:uppercase;margin:0;color:var(--foreground)}
-/* Critical path for the LCP text
-   NOTE: no color here on purpose. This rule is unlayered, so a colour in it
-   would beat every Tailwind colour utility AND stop text from inheriting the
-   colour of its surface — which made the dark "featured" cards render dark
-   text on a dark background (invisible body copy in the light theme). The
-   default copy colour lives in styles.css (base layer) where utilities can
-   still override it. */
-p,p.type-body,.type-body{margin-top:calc(var(--spacing)*2);font-size:0.9375rem;line-height:var(--leading-relaxed);text-wrap:pretty}
-.text-foreground\\/90{color:color-mix(in oklab,var(--foreground) 90%,transparent)}
-.text-foreground{color:var(--foreground)}
-.text-primary{color:var(--primary)}
-/* Pre-paint scroll lock: the splash covers the page while it settles, so the
-   scrollbar must not appear (and the layout must not shift) behind it. Kept
-   here as well as in styles.css so it applies on the very first paint, even
-   before the external stylesheet has arrived. */
+.type-h1{font-family:var(--font-display);font-size:clamp(2.25rem,6vw,4.25rem);font-weight:700;line-height:1.02;letter-spacing:-0.015em;text-transform:uppercase}
 html[data-preloading],html[data-preloading] body{overflow:hidden}
+}
 `;
 
 function RootShell({ children }: { children: ReactNode }) {

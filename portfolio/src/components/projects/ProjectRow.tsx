@@ -30,11 +30,9 @@ export function ProjectRow({ project, index }: ProjectRowProps) {
         delay: reduce ? 0 : Math.min(index, 6) * 0.03,
         layout: layoutTransition(reduce),
       }}
-      className="group grid grid-cols-1 gap-5 overflow-hidden rounded-2xl bg-card p-5 border border-border shadow-lg text-card-foreground transition-all duration-300 hover:bg-card/90 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center"
+      className="group grid grid-cols-1 gap-5 overflow-hidden surface-card-interactive pad-card sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center"
     >
-      <div className="overflow-hidden rounded-xl">
-        <ProjectCardImage project={project} compact priority={index < 2} />
-      </div>
+      <ProjectCardImage project={project} compact priority={index < 2} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="type-h3 text-card-foreground">{projectTitle(project)}</h3>
@@ -49,8 +47,10 @@ export function ProjectRow({ project, index }: ProjectRowProps) {
         <div className="mt-3">
           <TechStackPreview techs={project.tech} limit={5} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <ProjectDetailsLink project={project} label={tr("projects.card.details")} />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="me-2">
+            <ProjectDetailsLink project={project} label={tr("projects.card.details")} />
+          </span>
           <ProjectExternalLinks project={project} />
         </div>
       </div>

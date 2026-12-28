@@ -160,7 +160,7 @@ export function WelcomeModal() {
                   key={paused ? "paused" : "counting"}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="mt-2 text-[10px] font-medium uppercase tracking-widest text-muted-foreground"
+                  className="mt-2 type-micro text-muted-foreground"
                 >
                   {paused ? tr("welcome.paused") : tr("welcome.autocloseLabel")}
                 </motion.span>
@@ -180,18 +180,14 @@ export function WelcomeModal() {
               <p className="mt-3 type-body-strong text-accent">{tr("welcome.highlight")}</p>
 
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Link
-                  to="/contact"
-                  onClick={close}
-                  className="btn-accent w-full items-center justify-center gap-2 whitespace-nowrap py-3.5 type-body-sm"
-                >
+                <Link to="/contact" onClick={close} className="btn-accent w-full whitespace-nowrap">
                   {tr("welcome.primary")}
                   <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
                 </Link>
                 <Link
                   to="/projects"
                   onClick={close}
-                  className="btn-accent-outline w-full items-center justify-center gap-2 whitespace-nowrap py-3.5 type-body-sm"
+                  className="btn-accent-outline w-full whitespace-nowrap"
                 >
                   {tr("welcome.secondary")}
                 </Link>

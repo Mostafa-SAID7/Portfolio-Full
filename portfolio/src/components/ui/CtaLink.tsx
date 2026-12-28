@@ -24,7 +24,7 @@ export function CtaLink({
   ...linkProps
 }: CtaLinkProps) {
   return (
-    <Link {...linkProps} className={cn("type-label", VARIANTS[variant], className as string)}>
+    <Link {...linkProps} className={cn(VARIANTS[variant], className as string)}>
       {children as React.ReactNode}
       {withArrow && <ArrowRight className="size-4 rtl:rotate-180" />}
     </Link>
@@ -33,5 +33,5 @@ export function CtaLink({
 
 /** Centered row of CTAs shared by the sub pages. */
 export function CtaRow({ children }: { children: React.ReactNode }) {
-  return <div className="mt-12 flex flex-wrap justify-center gap-4">{children}</div>;
+  return <div className="mt-10 btn-row">{children}</div>;
 }

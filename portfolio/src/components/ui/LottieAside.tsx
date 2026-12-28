@@ -22,9 +22,11 @@ export function LottieAside({
   mediaClassName?: string;
 }) {
   return (
-    <div className={`grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] ${className}`}>
+    <div
+      className={`grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] motion-reduce:lg:grid-cols-1 ${className}`}
+    >
       <div className="min-w-0">{children}</div>
-      <div aria-hidden="true" className="hidden sm:block">
+      <div aria-hidden="true" className="hidden sm:block motion-reduce:hidden">
         <LottieIcon
           src={src}
           activateOn="visible"

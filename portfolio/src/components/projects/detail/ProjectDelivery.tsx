@@ -16,12 +16,12 @@ export function ProjectArchitecture({
   return (
     <section>
       <DetailSectionHeader icon={Code2} title={tr("project.detail.arch")} />
-      <div className="surface-card p-8">
+      <div className="surface-card pad-card">
         <TechStack techs={techs} />
         {detail.architecture.length > 0 && (
           <>
-            <div className="my-8 h-px bg-border" />
-            <div className="type-micro mb-4 text-foreground/50">
+            <div className="my-6 h-px bg-border" />
+            <div className="type-micro mb-4 text-muted-foreground">
               {tr("project.detail.stackNotes")}
             </div>
             <ul className="space-y-4">
@@ -47,10 +47,7 @@ export function ProjectResponsibilities({ detail }: { detail: ProjectDetailConte
       <DetailSectionHeader icon={UserCog} title={tr("project.detail.responsibilities")} />
       <ul className="grid gap-4 sm:grid-cols-2">
         {detail.responsibilities.map((item) => (
-          <li
-            key={item}
-            className="type-body flex gap-3 rounded-xl border border-border bg-card p-5 text-foreground/70"
-          >
+          <li key={item} className="type-body flex gap-3 surface-card pad-card text-foreground/70">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>{item}</span>
           </li>
@@ -73,7 +70,7 @@ export function ProjectProcess({ detail }: { detail: ProjectDetailContent }) {
               {step.phase}
             </span>
             <h3 className="type-h4 mb-2 text-foreground">{step.title}</h3>
-            <p className="type-body text-foreground/60">{step.description}</p>
+            <p className="type-body text-foreground/70">{step.description}</p>
           </li>
         ))}
       </ol>
@@ -87,7 +84,7 @@ export function ProjectOutcomes({ detail }: { detail: ProjectDetailContent }) {
   return (
     <section>
       <DetailSectionHeader icon={TrendingUp} title={tr("project.detail.outcomes")} />
-      <div className="surface-card p-8">
+      <div className="surface-card pad-card">
         <ul className="space-y-4">
           {detail.outcomes.map((outcome) => (
             <li key={outcome} className="flex gap-3 type-body text-foreground/70">

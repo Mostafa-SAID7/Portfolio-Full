@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { ContentGate } from "@/components/ui/ContentGate";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageIntro } from "@/components/ui/PageIntro";
 import { ProjectGridSkeleton } from "@/components/ui/Skeletons";
 import { portfolioProjectsQuery } from "@/lib/content";
 import { useI18n } from "@/lib/i18n";
@@ -17,15 +18,13 @@ export function ProjectsExplorer() {
   const explorer = useProjectsExplorer();
 
   return (
-    <section className="section-shell section-y nav-offset">
+    <section className="section-shell nav-offset pb-16">
       <div className="container-page">
-        <header className="mb-8 max-w-2xl text-center md:text-start">
-          <span className="eyebrow rounded-xl bg-foreground/10 px-3 py-1 text-primary border border-border inline-block mb-2">
-            {tr("projects.index.eyebrow")}
-          </span>
-          <h1 className="type-h1 text-foreground">{tr("projects.index.title")}</h1>
-          <p className="type-body mt-2 text-foreground/90">{tr("projects.index.desc")}</p>
-        </header>
+        <PageIntro
+          eyebrow={tr("projects.index.eyebrow")}
+          title={tr("projects.index.title")}
+          description={tr("projects.index.desc")}
+        />
 
         <ProjectsToolbar
           searchQuery={explorer.searchQuery}
@@ -46,7 +45,7 @@ export function ProjectsExplorer() {
           query={portfolioProjectsQuery}
           fallback={<ProjectGridSkeleton count={explorer.perPage} view={explorer.view} />}
         >
-          <div className="type-body mb-8 flex flex-wrap items-center justify-between gap-3 text-foreground/90">
+          <div className="type-body mb-6 flex min-h-10 flex-wrap items-center justify-between gap-3 text-foreground/90">
             <p>
               {tr("projects.index.showing")}{" "}
               <span className="type-body-strong text-foreground">{explorer.filtered.length}</span>{" "}
@@ -57,7 +56,7 @@ export function ProjectsExplorer() {
             {explorer.hasActiveFilters && (
               <button
                 onClick={explorer.reset}
-                className="type-label inline-flex items-center gap-1.5 rounded-xl bg-foreground/10 border border-border px-4 py-1.5 text-foreground hover:bg-foreground/20 transition-colors"
+                className="type-label pill-step rounded-xl bg-foreground/10 border border-border text-foreground hover:bg-foreground/20 transition-colors"
               >
                 <X className="size-3.5 text-primary" />
                 {tr("projects.index.reset")}

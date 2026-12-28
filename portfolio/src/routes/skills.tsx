@@ -41,7 +41,7 @@ function SkillsPage() {
 
       <section className="section-y-sm">
         <ContentGate query={portfolioSkillGroupsQuery}>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
             {skillGroups.map(({ title, titleAr, icon, skills }) => (
               <SkillCard key={title} title={title} titleAr={titleAr} icon={icon} skills={skills} />
             ))}

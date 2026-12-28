@@ -7,11 +7,11 @@ function Bar({ className = "" }: { className?: string }) {
   return <div className={`skeleton-shimmer rounded-md ${className}`} />;
 }
 
-function ProjectCardSkeleton({ compact = false }: { compact?: boolean }) {
+function ProjectCardSkeleton() {
   return (
-    <div className="glass flex h-full flex-col overflow-hidden rounded-2xl">
-      <div className={`skeleton-shimmer ${compact ? "h-36" : "h-48"}`} />
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+    <div className="surface-card pad-card flex h-full flex-col">
+      <div className={"skeleton-shimmer aspect-[16/10] rounded-xl"} />
+      <div className="flex flex-1 flex-col gap-4 pt-5">
         <Bar className="h-5 w-2/3" />
         <div className="space-y-2">
           <Bar className="h-3 w-full" />
@@ -29,8 +29,8 @@ function ProjectCardSkeleton({ compact = false }: { compact?: boolean }) {
         <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-4">
           <Bar className="h-4 w-24" />
           <div className="flex gap-2">
-            <Bar className="size-9 rounded-xl" />
-            <Bar className="size-9 rounded-xl" />
+            <Bar className="size-10 rounded-xl" />
+            <Bar className="size-10 rounded-xl" />
           </div>
         </div>
       </div>
@@ -40,8 +40,8 @@ function ProjectCardSkeleton({ compact = false }: { compact?: boolean }) {
 
 function ProjectRowSkeleton() {
   return (
-    <div className="glass grid grid-cols-1 gap-5 rounded-2xl p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center">
-      <div className="skeleton-shimmer h-36 rounded-2xl" />
+    <div className="surface-card pad-card grid grid-cols-1 gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center">
+      <div className="skeleton-shimmer h-36 rounded-xl" />
       <div className="space-y-3">
         <Bar className="h-5 w-1/2" />
         <Bar className="h-3 w-full" />
@@ -87,9 +87,8 @@ export function ProjectGridSkeleton({
 export function ProjectDetailSkeleton() {
   return (
     <div className="flex min-h-screen flex-col bg-background" aria-hidden>
-      <div className="pt-20">
-        <div className="skeleton-shimmer h-96 md:h-[500px]" />
-        <div className="container-narrow page-gutter section-y-sm space-y-6">
+      <div className="nav-offset page-gutter">
+        <div className="container-page space-y-6 pt-8">
           <Bar className="h-9 w-2/3" />
           <Bar className="h-4 w-full" />
           <Bar className="h-4 w-5/6" />
@@ -103,6 +102,7 @@ export function ProjectDetailSkeleton() {
             <Bar className="h-24 rounded-2xl" />
             <Bar className="h-24 rounded-2xl" />
           </div>
+          <div className="skeleton-shimmer aspect-[16/10] rounded-2xl lg:w-2/3" />
         </div>
       </div>
     </div>
@@ -112,15 +112,18 @@ export function ProjectDetailSkeleton() {
 export function PageSkeleton() {
   return (
     <div className="flex min-h-screen flex-col bg-background" aria-hidden>
-      <div className="container-page page-gutter space-y-6 pt-32">
-        <Bar className="h-4 w-28" />
-        <Bar className="h-10 w-2/3" />
-        <Bar className="h-4 w-full" />
-        <Bar className="h-4 w-4/5" />
-        <div className="grid gap-6 pt-8 sm:grid-cols-2 lg:grid-cols-3">
-          <Bar className="h-40 rounded-2xl" />
-          <Bar className="h-40 rounded-2xl" />
-          <Bar className="h-40 rounded-2xl" />
+      <div className="nav-offset page-gutter">
+        <div className="container-page">
+          <div className="section-y-sm flex flex-col items-center gap-4">
+            <Bar className="h-7 w-40 rounded-xl" />
+            <Bar className="h-14 w-2/3" />
+            <Bar className="h-4 w-1/2" />
+          </div>
+          <div className="section-y-sm grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <Bar className="h-40 rounded-2xl" />
+            <Bar className="h-40 rounded-2xl" />
+            <Bar className="h-40 rounded-2xl" />
+          </div>
         </div>
       </div>
     </div>

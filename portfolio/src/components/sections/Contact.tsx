@@ -198,15 +198,15 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
 
   if (phase.kind === "sent") {
     return (
-      <section id="contact" className="section-shell section-y-lg scroll-mt-24">
-        <div className="container-narrow">
+      <section id="contact" className="section-shell section-y scroll-mt-24">
+        <div className="container-page">
           {showHeading && <SectionHeading title={tr("contact.title")} />}
           <Reveal>
             <div
               ref={successRef}
               tabIndex={-1}
               role="status"
-              className="surface-card space-y-5 p-6 text-center outline-none sm:p-10"
+              className="surface-card pad-panel space-y-5 text-center outline-none"
             >
               <div className="flex justify-center">
                 {/* Pure CSS check: no Lottie runtime, no "Payment Successful"
@@ -232,7 +232,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
               <button
                 type="button"
                 onClick={() => setPhase({ kind: "idle" })}
-                className="btn-accent type-label"
+                className="btn-accent"
               >
                 {tr("contact.sent.action")}
               </button>
@@ -247,12 +247,11 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
   const needsDetail = watch("subjectOption") === "other";
 
   return (
-    <section id="contact" className="section-shell section-y-lg scroll-mt-24">
-      <div className="container-narrow">
-        {showHeading && <SectionHeading title={tr("contact.title")} />}
-        <Reveal>
-          <p className="mb-10 text-center text-foreground/70">{tr("contact.subtitle")}</p>
-        </Reveal>
+    <section id="contact" className="section-shell section-y scroll-mt-24">
+      <div className="container-page">
+        {showHeading && (
+          <SectionHeading title={tr("contact.title")} description={tr("contact.subtitle")} />
+        )}
 
         <LottieAside src="/lottie/contact-mail.lottie">
           <Reveal>
@@ -267,7 +266,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
               onSubmit={onSubmit}
               method="post"
               action="#"
-              className="surface-card space-y-5 p-6 sm:p-8"
+              className="surface-card pad-card space-y-5"
               noValidate
             >
               {/* Honeypot: present for bots, hidden for people. */}
@@ -303,7 +302,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                   <p
                     id="contact-name-error"
                     role="alert"
-                    className="mt-1.5 type-body text-destructive"
+                    className="mt-1.5 type-body-sm text-destructive"
                   >
                     {errors.name.message}
                   </p>
@@ -332,7 +331,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                   <p
                     id="contact-email-error"
                     role="alert"
-                    className="mt-1.5 type-body text-destructive"
+                    className="mt-1.5 type-body-sm text-destructive"
                   >
                     {errors.email.message}
                   </p>
@@ -368,7 +367,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                   <p
                     id="contact-subject-error"
                     role="alert"
-                    className="mt-1.5 type-body text-destructive"
+                    className="mt-1.5 type-body-sm text-destructive"
                   >
                     {errors.subjectOption.message}
                   </p>
@@ -399,7 +398,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                     <p
                       id="contact-subject-other-error"
                       role="alert"
-                      className="mt-1.5 type-body text-destructive"
+                      className="mt-1.5 type-body-sm text-destructive"
                     >
                       {errors.subjectOther.message}
                     </p>
@@ -430,18 +429,18 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                     <p
                       id="contact-message-error"
                       role="alert"
-                      className="type-body text-destructive"
+                      className="type-body-sm text-destructive"
                     >
                       {errors.message.message}
                     </p>
                   ) : (
-                    <p id="contact-message-hint" className="type-body text-foreground/50">
+                    <p id="contact-message-hint" className="type-body-sm text-muted-foreground">
                       {tr("contact.message.hint")}
                     </p>
                   )}
                   <span
                     id="contact-message-count"
-                    className="type-micro shrink-0 text-foreground/50"
+                    className="type-meta shrink-0 text-muted-foreground"
                     aria-live="polite"
                   >
                     {messageLength}/{MESSAGE_LIMIT}
@@ -451,7 +450,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
 
               {phase.kind === "failed" && (
                 <div role="alert" className="space-y-2 rounded-xl border border-destructive/40 p-4">
-                  <p className="type-body text-destructive">{phase.message}</p>
+                  <p className="type-body-sm text-destructive">{phase.message}</p>
                   <p className="type-body text-card-foreground/70">{tr("contact.error.kept")}</p>
                   <a
                     href={SOCIAL_LINKS.email.url}
@@ -470,7 +469,7 @@ export function Contact({ showHeading = true }: { showHeading?: boolean } = {}) 
                 type="submit"
                 disabled={sending}
                 aria-busy={sending}
-                className="group btn-accent type-label w-full"
+                className="group btn-accent w-full"
               >
                 {sending ? tr("contact.sending") : tr("contact.send")}
                 <Send className="size-4 transition-transform group-hover:translate-x-0.5" />

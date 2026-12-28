@@ -88,17 +88,16 @@ export function getProjectDetail(project: Project, L: ContentLocalizer): Project
       ]),
   ];
 
-  const architecture = project.tech.length ? project.tech.map((t) => t) : [];
-
   return {
-    tagline: L.projectTitle(project),
+    // The page already opens with the title and lists the stack as chips.
+    tagline: "",
     overview,
     challenge: "",
     solution: "",
     features: [],
     highlights,
     responsibilities: [],
-    architecture,
+    architecture: [],
     process: [],
     outcomes: L.projectBadges(project),
     role: say(typeRole.get(project.type) ?? ["Engineer", "مهندس"]),

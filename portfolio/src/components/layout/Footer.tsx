@@ -128,7 +128,7 @@ export function Footer() {
       <div className="section-shell pb-10">
         <div className="container-page">
           {/* Inner Card Panel */}
-          <div className="relative rounded-2xl bg-card p-8 sm:p-10 md:p-14 border border-t-0 border-border shadow-glow mb-8 md:mb-12 overflow-hidden">
+          <div className="relative surface-card pad-panel mb-8 md:mb-12 overflow-hidden">
             {/* Center Divider */}
             <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-[1px] bg-border -translate-x-1/2 pointer-events-none" />
 
@@ -150,7 +150,7 @@ export function Footer() {
           </div>
 
           {/* Bottom Bar */}
-          <div className="flex flex-col items-center justify-between gap-6 px-2 md:flex-row md:px-4">
+          <div className="flex flex-col items-center justify-between gap-6 lg:flex-row">
             {/* Logo & Brand Name */}
             <Link to="/" className="flex items-center gap-3.5 group" aria-label="Home">
               <BrandLogo
@@ -174,7 +174,7 @@ export function Footer() {
             </nav>
 
             {/* Copyright */}
-            <p className="text-center md:text-end type-micro text-foreground/80">
+            <p className="text-center lg:text-end type-micro text-foreground/80">
               {tr("footer.copyright").replace("{year}", String(new Date().getFullYear()))}
               <br />
               {tr("footer.rights")}

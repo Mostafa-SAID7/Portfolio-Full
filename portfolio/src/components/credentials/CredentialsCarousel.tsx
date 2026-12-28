@@ -1,5 +1,6 @@
 import { AnimatePresence, m as motion } from "framer-motion";
 import { ContentGate } from "@/components/ui/ContentGate";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { portfolioCredentialsQuery } from "@/lib/content";
 import { useI18n } from "@/lib/i18n";
 import { EASE } from "@/lib/motion";
@@ -35,28 +36,16 @@ export function CredentialsCarousel() {
       }}
     >
       <div className="container-page">
+        <SectionHeading title={`${tr("awards.title1")} ${tr("awards.title2")}`} />
         <ContentGate query={portfolioCredentialsQuery}>
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:grid-rows-[auto_auto] lg:gap-x-10 lg:gap-y-8">
-            {/* Row 1: heading meta only, across the full width: one third is too
-                narrow for "Certifications" at this size. */}
-            <div className="min-w-0 lg:col-span-12 lg:col-start-1 lg:row-start-1">
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            {/* Artwork + controls, aligned with the cards. */}
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
               <CredentialSlideMeta
                 slide={slide}
                 activeIdx={activeIdx}
                 total={total}
                 reduce={reduce}
-                part="title"
-              />
-            </div>
-
-            {/* Row 2 (left): artwork + controls, aligned with the cards. */}
-            <div className="flex min-w-0 flex-col gap-8 lg:col-span-4 lg:col-start-1 lg:row-start-2">
-              <CredentialSlideMeta
-                slide={slide}
-                activeIdx={activeIdx}
-                total={total}
-                reduce={reduce}
-                part="details"
               />
               <CredentialVisuals slide={slide} dir={dir} reduce={reduce} />
               <CredentialControls
@@ -72,7 +61,7 @@ export function CredentialsCarousel() {
             <AnimatePresence mode="wait" custom={dir} initial={false}>
               <motion.div
                 key={activeIdx}
-                className="grid min-w-0 touch-pan-y grid-cols-1 items-stretch gap-5 self-start sm:gap-6 md:grid-cols-2 lg:col-span-8 lg:col-start-5 lg:row-start-2 lg:h-full lg:self-stretch lg:gap-8"
+                className="grid min-w-0 touch-pan-y grid-cols-1 items-stretch gap-6 self-start md:grid-cols-2 lg:col-span-8 lg:h-full lg:self-stretch"
 
                 initial={reduce ? { opacity: 0 } : { opacity: 0, x: enterX }}
                 animate={{ opacity: 1, x: 0 }}
@@ -100,7 +89,7 @@ export function CredentialsCarousel() {
                   />
                 )}
 
-                <div className="grid min-w-0 auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 md:h-full md:grid-cols-1">
+                <div className="grid min-w-0 auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 md:h-full md:grid-cols-1">
                   {side.map((item, i) => (
                     <CredentialSideCard
                       key={item.id}

@@ -19,7 +19,7 @@ export function CareerTabs({ activeTab, reduce, onSelect }: CareerTabsProps) {
     <div
       role="tablist"
       aria-label={tr("events.title")}
-      className="mt-10 mb-10 flex flex-wrap items-center justify-center gap-3"
+      className="mb-8 flex flex-wrap items-center justify-center gap-2"
     >
       {credentialTabs.map((id) => {
         const Icon = tabIcons[id];
@@ -31,16 +31,16 @@ export function CareerTabs({ activeTab, reduce, onSelect }: CareerTabsProps) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(id)}
-            className={`type-label relative inline-flex items-center gap-2 pill-step rounded-xl whitespace-nowrap transition-colors ${
+            className={`type-label relative pill-step rounded-xl whitespace-nowrap transition-colors ${
               active
-                ? "text-background"
+                ? "border border-transparent text-primary-foreground"
                 : "border border-border bg-foreground/5 text-foreground hover:bg-foreground/15"
             }`}
           >
             {active && (
               <motion.span
                 layoutId="career-tab-pill"
-                className="absolute inset-0 rounded-xl bg-foreground shadow-md"
+                className="absolute inset-0 rounded-xl bg-primary"
                 transition={
                   reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }
                 }
@@ -52,7 +52,7 @@ export function CareerTabs({ activeTab, reduce, onSelect }: CareerTabsProps) {
               {credentials.length > 0 && (
                 <span
                   className={`type-micro tag-step rounded-md ${
-                    active ? "bg-background/20" : "bg-foreground/10"
+                    active ? "bg-primary-foreground/15" : "bg-foreground/10"
                   }`}
                 >
                   {count}

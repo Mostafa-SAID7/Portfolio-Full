@@ -23,24 +23,22 @@ export function CtaBand({
 }) {
   return (
     <section className="section-y-sm">
-      <div className="relative overflow-hidden surface-card p-8 sm:p-10">
+      <div className="relative overflow-hidden surface-card pad-panel">
         <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="text-center md:text-start">
             {eyebrow ? (
               <span className="inline-block eyebrow-wide text-primary">{eyebrow}</span>
             ) : null}
-            <h2 className="mt-3 type-h2-lg text-card-foreground">{title}</h2>
+            <h2 className="mt-4 type-h2-lg text-card-foreground">{title}</h2>
             {description ? (
-              <p className="mt-3 max-w-md type-lead text-card-foreground/80 md:mx-0 mx-auto">
+              <p className="mt-4 max-w-md type-lead text-card-foreground/80 md:mx-0 mx-auto">
                 {description}
               </p>
             ) : null}
-            <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
-              {children}
-            </div>
+            <div className="mt-8 btn-row md:justify-start">{children}</div>
           </div>
 
-          <div aria-hidden="true" className="hidden sm:block">
+          <div aria-hidden="true" className="hidden sm:block motion-reduce:hidden">
             <LottieIcon
               src={lottie}
               activateOn="interaction"

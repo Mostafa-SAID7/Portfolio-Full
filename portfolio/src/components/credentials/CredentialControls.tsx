@@ -23,10 +23,10 @@ export function CredentialControls({
 }: CredentialControlsProps) {
   const { tr } = useI18n();
   const buttonClass =
-    "grid size-11 place-items-center rounded-xl border border-border bg-foreground/10 text-foreground transition-colors hover:bg-foreground/20";
+    "grid size-10 place-items-center rounded-xl border border-border bg-foreground/10 text-foreground transition-colors hover:bg-foreground/20";
 
   return (
-    <div className="flex items-center gap-3 lg:col-span-4 lg:col-start-1 lg:row-start-3">
+    <div className="flex items-center gap-3">
       <motion.button
         onClick={onPrev}
         whileTap={reduce ? {} : { scale: 0.9 }}
@@ -53,16 +53,20 @@ export function CredentialControls({
             onClick={() => onSelect(i)}
             aria-label={`${i + 1}/${total}`}
             aria-current={i === activeIdx}
-            className="relative h-1.5 overflow-hidden rounded-full bg-foreground/20 transition-all"
-            style={{ width: i === activeIdx ? 32 : 12 }}
+            className="grid h-6 place-items-center"
           >
-            {i === activeIdx && (
-              <motion.span
-                layoutId="award-dot"
-                className="absolute inset-0 rounded-full bg-primary"
-                transition={{ duration: 0.4, ease: EASE }}
-              />
-            )}
+            <span
+              className="relative block h-1.5 overflow-hidden rounded-full bg-foreground/20 transition-all"
+              style={{ width: i === activeIdx ? 32 : 24 }}
+            >
+              {i === activeIdx && (
+                <motion.span
+                  layoutId="award-dot"
+                  className="absolute inset-0 rounded-full bg-primary"
+                  transition={{ duration: 0.4, ease: EASE }}
+                />
+              )}
+            </span>
           </button>
         ))}
       </div>

@@ -218,19 +218,24 @@
 }
 
 /* --- Buttons -------------------------------------------------------------
- * Three variants, used everywhere. Layout-only helpers (w-full, mt-*) may be
- * added by the caller; colors, radius and padding may not. */
+ * One height (48px), one label style, used everywhere. Layout-only helpers
+ * (w-full, mt-*) may be added by the caller; type, colors, radius and padding
+ * may not. */
 @utility btn-base {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 3rem;
   border-radius: var(--radius-xl);
-  padding: 0.875rem 1.75rem;
+  padding: 0.5rem 1.75rem;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   line-height: 1.2;
-  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-align: center;
 
   border: 1px solid transparent;
   transition:
@@ -575,6 +580,20 @@
 }
 
 /* Full-bleed band: owns the background + the gutter, centres nothing. */
+/* A group of buttons: equal full-width rows on phones, one wrapping line above. */
+@utility btn-row {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  @media (width >= 40rem) {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @utility section-shell {
   width: 100%;
   background-color: var(--background);
@@ -586,10 +605,41 @@
  * One padding step per control size. Chips, tabs and filter pills must not
  * hand-roll `px-4 sm:px-5 py-2 sm:py-2.5` again. */
 
-/* Interactive chip / tab / filter pill. */
+/* Interactive chip / tab / filter pill: 40px high, like every other compact
+ * control (`control-h`). */
 @utility pill-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--control-h);
   padding-inline: var(--pad-pill-x);
   padding-block: var(--pad-pill-y);
+}
+
+/* Height of compact controls: toolbar fields, icon buttons, pagination. */
+@utility control-h {
+  height: var(--control-h);
+}
+
+/* Technology / skill chip, in two sizes. Neutral on purpose: `Tag` is the only
+ * accent-coloured pill on a card. */
+@utility tech-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: color-mix(in oklab, var(--card-foreground) 90%, transparent);
+  padding: 0.25rem 0.625rem;
+  @apply type-tag;
+}
+
+@utility tech-chip-lg {
+  @apply tech-chip;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 /* Tiny count badge or tag sitting inside a pill or card. */
@@ -601,6 +651,11 @@
 /* Card interior padding — the single card step (replaces p-5 sm:p-6). */
 @utility pad-card {
   padding: var(--pad-card);
+}
+
+/* Interior padding of the page-wide panels (CTA bands, about, footer). */
+@utility pad-panel {
+  padding: var(--pad-panel);
 }
 
 @utility pad-card-x {
@@ -656,7 +711,7 @@
 
 /* --- Surfaces -------------------------------------------------------------
  * One card surface for the whole app: radius, border, background, elevation.
- * Callers add padding from the p-6 / p-8 step only — never their own radius,
+ * Callers add padding from the pad-card / pad-panel step only — never their own radius,
  * border, background or `shadow-md/lg/xl`.
  * ---------------------------------------------------------------------- */
 @utility surface-card {
@@ -700,6 +755,8 @@
   /* Layout + control spacing scale (single source of truth) */
   --gutter: clamp(1rem, 4vw, 3rem);
   --pad-card: clamp(1.25rem, 2.2vw, 1.5rem);
+  --pad-panel: clamp(1.5rem, 4vw, 3rem);
+  --control-h: 2.5rem;
   --pad-pill-x: clamp(1rem, 1.6vw, 1.25rem);
   --pad-pill-y: clamp(0.5rem, 0.9vw, 0.625rem);
   --pad-tag-x: 0.5rem;
@@ -755,29 +812,30 @@
 }
 
 .light {
-  /* Warm Paper / Light Theme (matches dashboard) */
+  /* Warm Paper / Light Theme (matches dashboard). The accent is the dashboard's
+     accent-text step: small accent labels need 4.5:1 on paper and on cards. */
   --background: #faf6f1;
   --foreground: #23190f;
   --card: #ffffff;
   --card-foreground: #23190f;
   --popover: #ffffff;
   --popover-foreground: #23190f;
-  --primary: #c25a26;
+  --primary: #b04a1b;
   --primary-foreground: #ffffff;
   --secondary: #f3ece4;
   --secondary-foreground: #23190f;
   --muted: rgba(31, 22, 16, 0.06);
   --muted-foreground: #6b5a4c;
-  --accent: #c25a26;
+  --accent: #b04a1b;
   --accent-foreground: #ffffff;
   --destructive: #bf3a2d;
   --destructive-foreground: #ffffff;
   --border: rgba(31, 22, 16, 0.12);
   --input: rgba(31, 22, 16, 0.12);
-  --ring: #c25a26;
+  --ring: #b04a1b;
 
   --brand: #f0834e;
-  --accent-muted: rgba(194, 90, 38, 0.12);
+  --accent-muted: rgba(176, 74, 27, 0.12);
   --success: #167a58;
 
   --glow: 0 16px 36px rgba(0, 0, 0, 0.08);
@@ -787,7 +845,7 @@
   --scrollbar-size: 12px;
   --scrollbar-track: #f3ece4;
   --scrollbar-thumb: rgba(122, 106, 93, 0.55);
-  --scrollbar-thumb-hover: #c25a26;
+  --scrollbar-thumb-hover: #b04a1b;
 }
 
 @layer base {

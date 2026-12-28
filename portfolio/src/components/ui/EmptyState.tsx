@@ -27,7 +27,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`relative mx-auto my-12 flex max-w-xl flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-border/70 bg-card/40 px-6 py-16 text-center backdrop-blur-md transition-all sm:px-12 ${className}`}
+      className={`relative mx-auto my-12 flex max-w-xl flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-card/40 px-6 py-16 text-center sm:px-12 ${className}`}
     >
       {/* Ambient background accent */}
       <div
@@ -41,7 +41,7 @@ export function EmptyState({
       </div>
 
       {/* Title */}
-      {title && <h3 className="type-h3 text-foreground font-semibold tracking-tight">{title}</h3>}
+      {title && <h3 className="type-h3 text-foreground">{title}</h3>}
 
       {/* Message */}
       {message && (
@@ -54,22 +54,14 @@ export function EmptyState({
       {(actionLabel || secondaryActionLabel) && (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {actionLabel && onAction && (
-            <button
-              type="button"
-              onClick={onAction}
-              className="btn-accent inline-flex items-center gap-2 px-4 py-2 text-sm font-medium shadow-sm transition-transform active:scale-95"
-            >
-              <RotateCcw className="size-3.5" />
+            <button type="button" onClick={onAction} className="btn-accent">
+              <RotateCcw className="size-4" />
               <span>{actionLabel}</span>
             </button>
           )}
 
           {secondaryActionLabel && onSecondaryAction && (
-            <button
-              type="button"
-              onClick={onSecondaryAction}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-foreground/5 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/10"
-            >
+            <button type="button" onClick={onSecondaryAction} className="btn-surface">
               <span>{secondaryActionLabel}</span>
             </button>
           )}

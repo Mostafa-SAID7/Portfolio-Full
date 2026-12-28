@@ -39,7 +39,7 @@ const t: Dict = {
     en: "Senior Full Stack Engineer specializing in scaling marketplace throughput by 300% using .NET 8, Clean Architecture & Next.js.",
     ar: "مهندس متكامل أول متخصص في زيادة سعة المنصات بنسبة 300% باستخدام .NET 8 و Clean Architecture و Next.js.",
   },
-  "about.preview.cta": { en: "VIEW CASE", ar: "عرض الحالة" },
+  "about.preview.cta": { en: "About me", ar: "اعرف عني أكثر" },
 
   "projects.preview.view": { en: "VIEW PROJECT", ar: "عرض المشروع" },
 
@@ -159,6 +159,16 @@ const t: Dict = {
   "empty.projects.clear": { en: "Reset all filters", ar: "إعادة ضبط الفلاتر" },
 
   "contact.title": { en: "Let's Build Something", ar: "لنبنِ شيئاً معاً" },
+  "contact.cta.title": {
+    en: "Let's build something that scales",
+    ar: "لنبنِ معًا شيئًا قابلًا للتوسّع",
+  },
+  "contact.cta.desc": {
+    en: "Tell me about your marketplace and I'll come back with a concrete plan.",
+    ar: "احكِ لي عن مشروعك وسأعود إليك بخطة واضحة.",
+  },
+  "contact.cta.start": { en: "Start a conversation", ar: "ابدأ المحادثة" },
+  "contact.cta.email": { en: "Email directly", ar: "راسلني بالبريد" },
   "contact.subtitle": {
     en: "Have a marketplace idea or a system that needs to scale? Drop a line.",
     ar: "لديك فكرة سوق رقمي أو نظام يحتاج للتوسّع؟ راسلني.",

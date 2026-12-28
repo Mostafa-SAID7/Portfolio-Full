@@ -9,8 +9,8 @@ export function ProjectOverview({ detail }: { detail: ProjectDetailContent }) {
   return (
     <section>
       <DetailSectionHeader icon={Layers} title={tr("project.detail.overview")} />
-      <p className="type-h3 mb-6 text-foreground">{detail.tagline}</p>
-      <div className="space-y-5">
+      {detail.tagline && <p className="type-h3 mb-6 text-foreground">{detail.tagline}</p>}
+      <div className="space-y-4">
         {detail.overview.map((paragraph) => (
           <p key={paragraph} className="type-lead text-foreground/70">
             {paragraph}
@@ -46,7 +46,7 @@ function NarrativeCard({
   body: string;
 }) {
   return (
-    <div className="surface-card p-8">
+    <div className="surface-card pad-card">
       <div className="mb-4 flex items-center gap-3 text-primary">
         <Icon className="size-5" />
         <h3 className="type-label">{title}</h3>
@@ -62,14 +62,14 @@ export function ProjectFeatures({ detail }: { detail: ProjectDetailContent }) {
   return (
     <section>
       <DetailSectionHeader icon={CheckCircle2} title={tr("project.detail.features")} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         {detail.features.map((feature, index) => (
-          <div key={feature.title} className="surface-card-interactive p-6">
+          <div key={feature.title} className="surface-card-interactive pad-card">
             <div className="type-micro mb-3 font-mono text-primary normal-case">
               {String(index + 1).padStart(2, "0")}
             </div>
             <h3 className="type-h4 mb-2 text-card-foreground">{feature.title}</h3>
-            <p className="type-body text-foreground/60">{feature.description}</p>
+            <p className="type-body text-foreground/70">{feature.description}</p>
           </div>
         ))}
       </div>

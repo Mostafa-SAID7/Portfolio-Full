@@ -51,14 +51,14 @@ export function Navbar() {
     <header
       ref={headerRef}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 flex justify-center pointer-events-none transition-[padding] duration-500 ease-out",
+        "fixed inset-x-0 top-0 z-50 page-gutter flex justify-center pointer-events-none transition-[padding] duration-500 ease-out",
         scrolled ? "py-1" : "py-2.5",
       )}
     >
       <nav
         className={cn(
           "pointer-events-auto flex items-center justify-between rounded-2xl border transition-all duration-500 ease-out",
-          "w-[calc(100%-1.5rem)] max-w-5xl",
+          "container-page",
           scrolled
             ? "bg-background/75 backdrop-blur-xl shadow-[0_6px_24px_-6px_rgba(0,0,0,0.25)] border-border/70 py-1.5 px-3"
             : "bg-background/40 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(0,0,0,0.15)] border-border/40 py-2 px-4",
@@ -74,7 +74,7 @@ export function Navbar() {
         </Link>
 
         {/* Center: Nav Links */}
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-6 lg:flex">
           {NAV_LINKS.map((l) => (
             <Link
               key={l.key}
@@ -102,7 +102,7 @@ export function Navbar() {
               toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
             }}
             aria-label={tr("common.theme")}
-            className="group relative grid size-8 place-items-center overflow-hidden rounded-2xl bg-foreground/10 border border-border text-foreground transition-all duration-200 hover:bg-foreground/20 hover:scale-105 active:scale-95"
+            className="group relative grid size-9 place-items-center overflow-hidden rounded-2xl bg-foreground/10 border border-border text-foreground transition-all duration-200 hover:bg-foreground/20 hover:scale-105 active:scale-95"
             title={tr("common.theme")}
           >
             <Sun
@@ -121,7 +121,7 @@ export function Navbar() {
           <button
             onClick={toggleLang}
             aria-label={tr("common.language")}
-            className="flex h-8 items-center gap-1.5 rounded-2xl bg-foreground/10 border border-border px-2.5 type-micro text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
+            className="flex h-9 items-center gap-1.5 rounded-2xl bg-foreground/10 border border-border px-2.5 type-micro text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
             title={tr("common.language")}
           >
             <Globe className="size-3.5 text-accent" />
@@ -134,7 +134,7 @@ export function Navbar() {
               href={SOCIAL_LINKS.github.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="grid size-8 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
+              className="grid size-9 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
               aria-label="GitHub Profile"
               onClick={() => trackEvent(ANALYTICS_EVENTS.githubClick, { location: "navbar" })}
             >
@@ -144,7 +144,7 @@ export function Navbar() {
               href={SOCIAL_LINKS.linkedin.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="grid size-8 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
+              className="grid size-9 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground transition-all hover:bg-foreground/20 hover:scale-105"
               aria-label="LinkedIn Profile"
               onClick={() => trackEvent(ANALYTICS_EVENTS.linkedinClick, { location: "navbar" })}
             >
@@ -156,7 +156,7 @@ export function Navbar() {
           <button
             onClick={() => setOpen((o) => !o)}
             aria-label={tr("common.menu")}
-            className="grid size-9 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground md:hidden"
+            className="grid size-9 place-items-center rounded-2xl bg-foreground/10 border border-border text-foreground lg:hidden"
           >
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -165,7 +165,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {open && (
-        <div className="pointer-events-auto absolute top-full inset-x-0 mx-auto mt-2 flex w-[calc(100%-1.5rem)] max-w-md flex-col gap-1 rounded-2xl bg-card text-card-foreground p-4 md:hidden border border-border shadow-2xl">
+        <div className="pointer-events-auto absolute top-full inset-x-[var(--gutter)] mx-auto mt-2 flex max-w-md flex-col gap-1 rounded-2xl bg-card text-card-foreground p-4 lg:hidden border border-border shadow-2xl">
           {NAV_LINKS.map((l) => (
             <Link
               key={l.key}

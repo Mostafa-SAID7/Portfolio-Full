@@ -55,11 +55,11 @@ export function PageShell({
         className={cn(
           "flex-1",
           padded && "nav-offset pb-16",
-          contained && "container-page page-gutter",
+          contained && "page-gutter",
           className,
         )}
       >
-        {children}
+        {contained ? <div className="container-page">{children}</div> : children}
       </main>
       <Suspense fallback={null}>
         <Footer />
