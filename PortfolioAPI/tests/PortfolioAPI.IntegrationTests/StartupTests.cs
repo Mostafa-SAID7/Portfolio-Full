@@ -17,5 +17,16 @@ namespace PortfolioAPI.IntegrationTests
             (await _dbContext.Projects.AnyAsync()).Should().BeTrue();
             (await _dbContext.Categories.AnyAsync()).Should().BeTrue();
         }
+
+        [Theory]
+        [InlineData("/swagger/v1/swagger.json", "/api/v1/projects")]
+        [InlineData("/swagger/index.html", "Portfolio API")]
+        public async Task Swagger_DescribesTheApi(string url, string expected)
+        {
+            var response = await _client.GetAsync(url);
+
+            response.IsSuccessStatusCode.Should().BeTrue();
+            (await response.Content.ReadAsStringAsync()).Should().ContainEquivalentOf(expected);
+        }
     }
 }
