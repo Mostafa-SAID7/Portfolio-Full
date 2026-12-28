@@ -1,9 +1,12 @@
 name: Labels
 
 on:
-  # `pull_request_target` so pull requests from forks can be labelled too. The
-  # job must therefore never check out or run code from the pull request.
-  pull_request_target:
+  # `pull_request`, not `pull_request_target`: GitHub's default Actions policy
+  # for public repositories refuses to start `pull_request_target` workflows, so
+  # that trigger left this workflow in a permanent startup failure. Pull requests
+  # opened from forks get a read-only token here and are skipped; labelling runs
+  # for pull requests in this repository, which is where the bots open them.
+  pull_request:
     types: [opened, reopened, synchronize, edited]
   issues:
     types: [opened, edited]
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   pull-request:
     name: Label pull request
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
