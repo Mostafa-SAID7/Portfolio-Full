@@ -13,8 +13,13 @@ updates:
           - minor
           - patch
     ignore:
-      - dependency-name: "SixLabors.ImageSharp"
-        versions: [">= 3.2.0"]
+      # These follow the target framework, so a major bump waits for net10.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: "/dashboard"
