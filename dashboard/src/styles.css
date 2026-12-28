@@ -148,6 +148,12 @@
     box-sizing: border-box;
   }
 
+  /* Browsers keep a fieldset as wide as its content, which pushes forms out of
+     their card on narrower windows. */
+  fieldset {
+    min-width: 0;
+  }
+
   button,
   a,
   input,
