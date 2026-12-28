@@ -17,9 +17,12 @@
     @if (categoryFormError) {
       <p role="alert" class="alert-error">{{ categoryFormError }}</p>
     }
-    @if (categoryService.loading()) {
+    @if (categoryService.error() && categoryService.categories().length > 0) {
+      <app-error-state [compact]="true" title="Could not refresh the categories" (retry)="reload('categories')" />
+    }
+    @if (categoryService.loading() && categoryService.categories().length === 0) {
       <div class="card flex min-h-[160px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading categories"></div></div>
-    } @else if (categoryService.error()) {
+    } @else if (categoryService.error() && categoryService.categories().length === 0) {
       <app-error-state title="Failed to load categories" [error]="categoryService.error()" (retry)="reload('categories')" />
     } @else {
       <form #categoryCreateForm="ngForm" class="card space-y-4 p-5" (ngSubmit)="addCategory(categoryCreateForm)" novalidate [attr.aria-busy]="categoriesBusy()">
@@ -88,9 +91,12 @@
     @if (skillFormError) {
       <p role="alert" class="alert-error">{{ skillFormError }}</p>
     }
-    @if (skillService.loading()) {
+    @if (skillService.error() && skillService.skills().length > 0) {
+      <app-error-state [compact]="true" title="Could not refresh the skills" (retry)="reload('skills')" />
+    }
+    @if (skillService.loading() && skillService.skills().length === 0) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading skills"></div></div>
-    } @else if (skillService.error()) {
+    } @else if (skillService.error() && skillService.skills().length === 0) {
       <app-error-state title="Failed to load skills" [error]="skillService.error()" (retry)="reload('skills')" />
     } @else {
       <form #skillCreateForm="ngForm" class="card space-y-4 p-5" (ngSubmit)="addSkill(skillCreateForm)" novalidate [attr.aria-busy]="skillsBusy()">
@@ -202,9 +208,12 @@
     @if (experienceError && !experienceFormVisible) {
       <p role="alert" class="alert-error">{{ experienceError }}</p>
     }
-    @if (experienceService.loading()) {
+    @if (experienceService.error() && experienceService.experience().length > 0) {
+      <app-error-state [compact]="true" title="Could not refresh the experience" (retry)="reload('experience')" />
+    }
+    @if (experienceService.loading() && experienceService.experience().length === 0) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading experience"></div></div>
-    } @else if (experienceService.error()) {
+    } @else if (experienceService.error() && experienceService.experience().length === 0) {
       <app-error-state title="Failed to load experience" [error]="experienceService.error()" (retry)="reload('experience')" />
     } @else {
       <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -253,9 +262,12 @@
     @if (credentialError && !credentialFormVisible) {
       <p role="alert" class="alert-error">{{ credentialError }}</p>
     }
-    @if (credentialService.loading()) {
+    @if (credentialService.error() && credentialService.credentials().length > 0) {
+      <app-error-state [compact]="true" title="Could not refresh the credentials" (retry)="reload('credentials')" />
+    }
+    @if (credentialService.loading() && credentialService.credentials().length === 0) {
       <div class="card flex min-h-[200px] items-center justify-center"><div class="spinner" role="status" aria-label="Loading credentials"></div></div>
-    } @else if (credentialService.error()) {
+    } @else if (credentialService.error() && credentialService.credentials().length === 0) {
       <app-error-state title="Failed to load credentials" [error]="credentialService.error()" (retry)="reload('credentials')" />
     } @else {
       <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">

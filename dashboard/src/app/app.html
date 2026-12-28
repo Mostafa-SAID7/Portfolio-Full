@@ -150,6 +150,16 @@
         <app-confirm-dialog />
       }
 
+      <!-- The API's host restarts the app now and then; say why pages are waiting. -->
+      <div class="pointer-events-none fixed inset-x-4 bottom-20 z-[105] flex justify-center sm:bottom-5" role="status">
+        @if (apiWaiting()) {
+          <p class="flex items-center gap-3 rounded-xl border border-line/15 bg-raised px-4 py-3 text-sm font-medium text-ink shadow-lg">
+            <span class="spinner h-4 w-4 shrink-0 border-2 border-t-accent" aria-hidden="true"></span>
+            The server is waking up. This can take a minute, no need to reload.
+          </p>
+        }
+      </div>
+
       <!-- Global toast: session expiry / permission errors (issue #20). -->
       <app-toast />
     </div>

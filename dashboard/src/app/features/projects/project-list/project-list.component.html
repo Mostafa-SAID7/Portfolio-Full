@@ -40,11 +40,14 @@
     />
   </div>
 
-  @if (service.loading()) {
+  @if (service.error() && service.projects().length > 0) {
+    <app-error-state [compact]="true" title="Could not refresh the projects" (retry)="load()" />
+  }
+  @if (service.loading() && service.projects().length === 0) {
     <div class="card flex min-h-[280px] items-center justify-center">
       <div class="spinner" role="status" aria-label="Loading projects"></div>
     </div>
-  } @else if (service.error()) {
+  } @else if (service.error() && service.projects().length === 0) {
     <app-error-state
       title="Failed to load projects"
       [error]="service.error()"

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { WebsiteService } from '../../core/services/website.service';
 import { Website, WebsitePayload } from '../../core/models/website.model';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -56,10 +56,17 @@ export class WebsitesComponent implements OnInit {
     this.load();
   }
 
+  private refresh?: Subscription;
+
   load(): void {
-    this.websiteService.loadWebsites()
+    this.refresh = this.websiteService.loadWebsites()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => undefined });
+  }
+
+  /** A refresh sent before a change would bring the old values back. */
+  private stopRefresh(): void {
+    this.refresh?.unsubscribe();
   }
 
   openCreate(): void {
@@ -104,6 +111,7 @@ export class WebsitesComponent implements OnInit {
     }
     const slug = (payload.slug && payload.slug.trim()) ? slugify(payload.slug) : slugify(name);
 
+    this.stopRefresh();
     this.creating.set(true);
     this.websiteService.createWebsite({
       ...payload,
@@ -169,6 +177,7 @@ export class WebsitesComponent implements OnInit {
   saveEdit(website: Website): void {
     const draft = this.getDraft(website.id);
     if (!draft) return;
+    this.stopRefresh();
     this.websiteService.updateWebsite(website.id, {
       ...draft,
       baseUrl: draft.baseUrl?.trim() || null,
@@ -186,6 +195,7 @@ export class WebsitesComponent implements OnInit {
 
   toggleActive(website: Website): void {
     if (this.toggling().has(website.id)) return;
+    this.stopRefresh();
     this.toggling.update(s => new Set(s).add(website.id));
     this.websiteService.toggleActive(website.id)
       .pipe(
@@ -205,6 +215,7 @@ export class WebsitesComponent implements OnInit {
       confirmLabel: 'Delete website'
     });
     if (!confirmed || this.destroyRef.destroyed) return;
+    this.stopRefresh();
     this.deleting.update(s => new Set(s).add(website.id));
     this.websiteService.deleteWebsite(website.id)
       .pipe(

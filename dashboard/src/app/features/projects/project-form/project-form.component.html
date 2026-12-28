@@ -217,7 +217,7 @@
       <div class="border-t border-line/10 pt-5">
         <p class="eyebrow mb-1">Website Assignments</p>
         <p class="mb-4 text-xs text-muted">Choose which frontend websites this project should appear on. One project can be distributed to multiple sites independently.</p>
-        @if (websiteService.loading()) {
+        @if (websiteService.loading() && availableWebsites().length === 0) {
           <p class="text-xs text-muted">Loading websites...</p>
         } @else if (websiteService.error() && availableWebsites().length === 0) {
           <p class="text-xs text-danger" role="alert">Websites could not be loaded. <button type="button" class="text-accent-text hover:underline" (click)="loadWebsites()">Try again</button></p>

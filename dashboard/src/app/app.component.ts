@@ -8,6 +8,7 @@ import { PORTFOLIO_ORIGIN } from './core/portfolio-origin';
 import { AuthService } from './core/services/auth.service';
 import { AdminUser } from './core/models/user.model';
 import { ContactService } from './core/services/contact.service';
+import { ApiWaitService } from './core/services/api-wait.service';
 import { ApiInstanceService } from './core/services/api-instance.service';
 import { ThemeService } from './core/services/theme.service';
 import { BrowserStorage, STORAGE_KEYS } from './core/services/storage.service';
@@ -32,6 +33,8 @@ export class AppComponent {
   private readonly authService = inject(AuthService);
   private readonly contactService = inject(ContactService);
   readonly apiInstance = inject(ApiInstanceService);
+  /** True while a request has been waiting unusually long. */
+  readonly apiWaiting = inject(ApiWaitService).waiting;
   private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);

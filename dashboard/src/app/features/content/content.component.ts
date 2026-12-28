@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule, NgForm } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, catchError, concatMap, finalize } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, concatMap, finalize } from 'rxjs';
 import { SkillService } from '../../core/services/skill.service';
 import { ExperienceService } from '../../core/services/experience.service';
 import { CategoryService } from '../../core/services/category.service';
@@ -133,6 +133,9 @@ export class ContentComponent implements OnInit {
   expDraft: ExperienceDraft | null = null;
   experienceError: string | null = null;
 
+  /** The latest list request of each tab. */
+  private readonly refreshes = new Map<ContentTab, Subscription>();
+
   ngOnInit(): void {
     this.loadAll();
   }
@@ -157,15 +160,16 @@ export class ContentComponent implements OnInit {
       : source === 'experience' ? this.experienceService.loadExperience()
         : source === 'credentials' ? this.credentialService.loadCredentials()
           : this.categoryService.loadCategories();
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+    this.refreshes.set(source, request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined }));
   }
 
+  /** Whether edits have to wait: a save is running, or nothing has loaded yet. */
   unavailable(source: ContentTab): boolean {
-    const error = source === 'skills' ? this.skillService.error()
-      : source === 'experience' ? this.experienceService.error()
-        : source === 'credentials' ? this.credentialService.error()
-          : this.categoryService.error();
-    return this.busy(source)() || this.loading(source) || !!error;
+    const [error, count] = source === 'skills' ? [this.skillService.error(), this.skillService.skills().length]
+      : source === 'experience' ? [this.experienceService.error(), this.experienceService.experience().length]
+        : source === 'credentials' ? [this.credentialService.error(), this.credentialService.credentials().length]
+          : [this.categoryService.error(), this.categoryService.categories().length];
+    return this.busy(source)() || (count === 0 && (this.loading(source) || !!error));
   }
 
   addCategory(form: NgForm): void {
@@ -449,6 +453,8 @@ export class ContentComponent implements OnInit {
   }
 
   private mutate(source: ContentTab, request: Observable<unknown>, success: () => void, fallback: string): void {
+    // A refresh sent before this change would bring the old values back.
+    this.refreshes.get(source)?.unsubscribe();
     this.busy(source).set(true);
     this.setFormError(source, null);
     request.pipe(finalize(() => this.busy(source).set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({

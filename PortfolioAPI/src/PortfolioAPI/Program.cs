@@ -48,7 +48,7 @@ try
         .AddPublicContentCaching()                               // output cache (public content, issue #32)
         .AddJsonCompression()                                    // gzip JSON responses
         .AddFrontendCors(builder.Configuration, builder.Environment) // CORS (issue #24 exposed headers)
-        .AddAdminAuthentication(builder.Configuration)           // JWT bearer (issues #1/#6)
+        .AddAdminAuthentication(builder.Configuration, builder.Environment) // JWT bearer (issues #1/#6)
         .AddPublicRateLimiting()                                 // contact + login windows (issue #10)
         .AddForwardedClientIp()                                  // real client IP behind proxies
         .AddDatabase(builder.Configuration)                      // SQL Server + UnitOfWork (fail-fast)

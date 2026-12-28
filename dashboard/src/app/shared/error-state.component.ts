@@ -11,6 +11,8 @@ import { CommonModule } from '@angular/common';
 export class ErrorStateComponent {
   @Input() title = 'Failed to load data';
   @Input() error: string | null = null;
+  /** A strip above content that is still on screen, instead of a full panel. */
+  @Input() compact = false;
   @Input() retryLabel = 'Try again';
   @Output() retry = new EventEmitter<void>();
 }

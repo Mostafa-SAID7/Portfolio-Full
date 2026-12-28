@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ApiWaitService } from '../services/api-wait.service';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../../shared/toast.component';
 import { apiErrorInterceptor, normalizeApiError } from './api-error.interceptor';
@@ -67,15 +68,58 @@ describe('apiErrorInterceptor', () => {
   });
 
   describe('timeouts', () => {
-    beforeEach(() => jasmine.clock().install());
+    beforeEach(() => jasmine.clock().install().mockDate(new Date(2026, 0, 1)));
     afterEach(() => jasmine.clock().uninstall());
 
-    it('says that the API was slow, not that it cannot be reached', () => {
-      let message = '';
-      http.get('/api/v1/Projects').subscribe({ error: error => message = error.error.message });
+    it('loads the data once a restarting API answers again', () => {
+      let projects: unknown;
+      http.get('/api/v1/Projects').subscribe(value => projects = value);
       controller.expectOne('/api/v1/Projects');
       jasmine.clock().tick(30_000);
+      jasmine.clock().tick(2_000);
+      controller.expectOne('/api/v1/Projects').flush('<html>Bad gateway</html>', { status: 502, statusText: 'Bad Gateway' });
+      jasmine.clock().tick(4_000);
+      controller.expectOne('/api/v1/Projects').flush([{ id: 1 }]);
+      expect(projects).toEqual([{ id: 1 }]);
+    });
+
+    it('stops trying in the end, and says that the API was slow', () => {
+      let message = '';
+      http.get('/api/v1/Projects').subscribe({ error: error => message = error.error.message });
+      jasmine.clock().tick(120_000);
+      expect(controller.match('/api/v1/Projects').length).toBeGreaterThan(1);
       expect(message).toContain('too long');
+    });
+
+    it('does not repeat an error that the API reported itself', () => {
+      let failed = false;
+      http.get('/api/v1/Analytics/report').subscribe({ error: () => failed = true });
+      controller.expectOne('/api/v1/Analytics/report').flush({ message: 'GA4 is unavailable.' }, { status: 503, statusText: 'Service Unavailable' });
+      expect(failed).toBeTrue();
+    });
+
+    it('never sends a save twice', () => {
+      let failed = false;
+      http.post('/api/v1/Projects', {}).subscribe({ error: () => failed = true });
+      controller.expectOne('/api/v1/Projects').flush('', { status: 502, statusText: 'Bad Gateway' });
+      jasmine.clock().tick(60_000);
+      expect(failed).toBeTrue();
+    });
+
+    it('reports a long wait until the request settles or its page is left', () => {
+      const wait = TestBed.inject(ApiWaitService);
+      http.get('/api/v1/Projects').subscribe();
+      const leaving = http.get('/api/v1/Skills').subscribe();
+      const projects = controller.expectOne('/api/v1/Projects');
+      controller.expectOne('/api/v1/Skills');
+      jasmine.clock().tick(4_000);
+      expect(wait.waiting()).toBeFalse();
+      jasmine.clock().tick(2_000);
+      expect(wait.waiting()).toBeTrue();
+      projects.flush([]);
+      expect(wait.waiting()).toBeTrue();
+      leaving.unsubscribe();
+      expect(wait.waiting()).toBeFalse();
     });
 
     it('gives a file upload more time than a normal request', () => {

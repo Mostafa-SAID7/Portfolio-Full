@@ -61,21 +61,27 @@ export class DashboardComponent implements OnInit {
   readonly experiencePending = computed(() => this.experienceService.loading() && this.experience().length === 0);
   readonly messagesPending = computed(() => this.contactService.loading() && this.messages().length === 0);
 
+  /** A failed refresh keeps the earlier data; only a source without any is unavailable. */
+  readonly projectsFailed = computed(() => this.projectService.error() !== null && this.projects().length === 0);
+  readonly skillsFailed = computed(() => this.skillService.error() !== null && this.skills().length === 0);
+  readonly experienceFailed = computed(() => this.experienceService.error() !== null && this.experience().length === 0);
+  readonly messagesFailed = computed(() => this.contactService.error() !== null && this.messages().length === 0);
+
   readonly loading = computed(
     () => this.projectsPending() || this.skillsPending() || this.experiencePending() || this.messagesPending()
   );
 
   readonly sources = [
-    { label: 'Projects', service: this.projectService, retry: () => this.loadProjects() },
-    { label: 'Skills', service: this.skillService, retry: () => this.loadSkills() },
-    { label: 'Experience', service: this.experienceService, retry: () => this.loadExperience() },
-    { label: 'Messages', service: this.contactService, retry: () => this.loadMessages(true) }
+    { label: 'Projects', service: this.projectService, failed: this.projectsFailed, retry: () => this.loadProjects() },
+    { label: 'Skills', service: this.skillService, failed: this.skillsFailed, retry: () => this.loadSkills() },
+    { label: 'Experience', service: this.experienceService, failed: this.experienceFailed, retry: () => this.loadExperience() },
+    { label: 'Messages', service: this.contactService, failed: this.messagesFailed, retry: () => this.loadMessages(true) }
   ];
   readonly healthPending = computed(
     () => this.projectsPending() || this.skillsPending() || this.experiencePending()
   );
   readonly healthUnavailable = computed(() =>
-    this.projectService.error() !== null || this.skillService.error() !== null || this.experienceService.error() !== null
+    this.projectsFailed() || this.skillsFailed() || this.experienceFailed()
   );
 
   readonly projectCount = computed(() => this.projects().length);
@@ -87,7 +93,7 @@ export class DashboardComponent implements OnInit {
     () => new Set(this.skills().map(s => s.categoryEn || 'Uncategorized')).size
   );
   readonly currentRole = computed(
-    () => this.experienceService.error() ? 'Unavailable' : this.experience().find(item => item.current && item.isActive)?.companyEn ?? '—'
+    () => this.experienceFailed() ? 'Unavailable' : this.experience().find(item => item.current && item.isActive)?.companyEn ?? '—'
   );
 
   readonly recentMessages = computed(() =>
@@ -104,22 +110,22 @@ export class DashboardComponent implements OnInit {
     {
       label: 'Projects',
       pending: this.projectsPending(),
-      value: this.projectService.error() ? '—' : this.projectCount(),
-      hint: this.projectService.error() ? 'Unavailable' : `${this.featuredCount()} featured`,
+      value: this.projectsFailed() ? '—' : this.projectCount(),
+      hint: this.projectsFailed() ? 'Unavailable' : `${this.featuredCount()} featured`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 7.5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     },
     {
       label: 'Skills',
       pending: this.skillsPending(),
-      value: this.skillService.error() ? '—' : this.skillCount(),
-      hint: this.skillService.error() ? 'Unavailable' : `${this.visibleSkills()} visible`,
+      value: this.skillsFailed() ? '—' : this.skillCount(),
+      hint: this.skillsFailed() ? 'Unavailable' : `${this.visibleSkills()} visible`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="m12 4 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7L12 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     },
     {
       label: 'Unread messages',
       pending: this.messagesPending(),
-      value: this.contactService.error() ? '—' : this.unreadCount(),
-      hint: this.contactService.error() ? 'Unavailable' : `${this.contactService.totalCount()} total`,
+      value: this.messagesFailed() ? '—' : this.unreadCount(),
+      hint: this.messagesFailed() ? 'Unavailable' : `${this.contactService.totalCount()} total`,
       icon: this.trust('<svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5v-3.5A2.5 2.5 0 0 1 4 14.5v-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')
     }
   ]);

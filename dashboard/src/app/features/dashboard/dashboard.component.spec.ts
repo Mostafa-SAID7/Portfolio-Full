@@ -51,4 +51,17 @@ describe('DashboardComponent loading', () => {
     expect(stats().querySelectorAll('.skeleton').length).toBe(0);
     expect(stats().textContent).toContain('1 featured');
   });
+
+  it('keeps the numbers when a refresh fails, and offers to try again', async () => {
+    await answerAll();
+    fixture.componentInstance.reload();
+    http.match(request => request.url.endsWith('/Projects'))
+      .forEach(request => request.flush({ message: 'Down' }, { status: 503, statusText: 'Service Unavailable' }));
+    answer('/Experience', []);
+    await fixture.whenStable();
+
+    expect(stats().textContent).toContain('1 featured');
+    expect(page().textContent).toContain('75%');
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain('Could not refresh projects');
+  });
 });

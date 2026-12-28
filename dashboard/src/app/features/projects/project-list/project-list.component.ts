@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { ToastService } from '../../../shared/toast.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
@@ -225,9 +225,11 @@ export class ProjectListComponent implements OnInit {
     this.load();
   }
 
+  private refresh?: Subscription;
+
   load(): void {
     this.brokenCovers.set(new Set());
-    this.service.loadProjects().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+    this.refresh = this.service.loadProjects().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
   }
 
   async migrateCovers(): Promise<void> {
@@ -275,6 +277,8 @@ export class ProjectListComponent implements OnInit {
       confirmLabel: 'Delete project'
     });
     if (!confirmed || this.destroyRef.destroyed || this.deleting().has(project.id)) return;
+    // A refresh sent before the delete would bring the project back.
+    this.refresh?.unsubscribe();
     this.deleting.update(ids => new Set(ids).add(project.id));
     this.service.deleteProject(project.id).pipe(
       takeUntilDestroyed(this.destroyRef),

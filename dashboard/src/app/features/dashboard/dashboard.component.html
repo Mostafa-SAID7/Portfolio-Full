@@ -22,7 +22,7 @@
   <p class="sr-only" role="status">{{ loading() ? 'Loading dashboard data…' : '' }}</p>
   @for (source of sources; track source.label) {
     @if (source.service.error()) {
-      <app-error-state [title]="'Could not load ' + source.label.toLowerCase()" [error]="source.service.error()" (retry)="source.retry()" />
+      <app-error-state [compact]="!source.failed()" [title]="(source.failed() ? 'Could not load ' : 'Could not refresh ') + source.label.toLowerCase()" [error]="source.service.error()" (retry)="source.retry()" />
     }
   }
     <!-- Stat cards -->
@@ -98,11 +98,11 @@
         <dl class="space-y-4">
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Visible skills</dt>
-            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillService.error() ? '—' : visibleSkills() + ' / ' + skillCount() }} }</dd>
+            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillsFailed() ? '—' : visibleSkills() + ' / ' + skillCount() }} }</dd>
           </div>
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Skill categories</dt>
-            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillService.error() ? '—' : skillCategories() }} }</dd>
+            <dd class="text-sm font-bold text-ink">@if (skillsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ skillsFailed() ? '—' : skillCategories() }} }</dd>
           </div>
           <div class="flex items-center justify-between border-b border-line/10 pb-3">
             <dt class="text-sm text-soft">Current role</dt>
@@ -110,7 +110,7 @@
           </div>
           <div class="flex items-center justify-between">
             <dt class="text-sm text-soft">Featured projects</dt>
-            <dd class="text-sm font-bold text-ink">@if (projectsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ projectService.error() ? '—' : featuredCount() + ' / ' + projectCount() }} }</dd>
+            <dd class="text-sm font-bold text-ink">@if (projectsPending()) { <span class="skeleton block h-5 w-12"></span> } @else { {{ projectsFailed() ? '—' : featuredCount() + ' / ' + projectCount() }} }</dd>
           </div>
         </dl>
         <a routerLink="/content" class="btn-ghost mt-6 w-full">Manage content</a>
@@ -132,7 +132,7 @@
         </div>
         @if (messagesPending()) {
           <ng-container [ngTemplateOutlet]="placeholderRows" />
-        } @else if (contactService.error()) {
+        } @else if (messagesFailed()) {
           <p class="p-6 text-sm text-muted">Message data is unavailable until the request succeeds.</p>
         } @else if (recentMessages().length === 0) {
           <div class="p-6">
@@ -173,7 +173,7 @@
         </div>
         @if (projectsPending()) {
           <ng-container [ngTemplateOutlet]="placeholderRows" />
-        } @else if (projectService.error()) {
+        } @else if (projectsFailed()) {
           <p class="p-6 text-sm text-muted">Project data is unavailable until the request succeeds.</p>
         } @else if (recentProjects().length === 0) {
           <div class="p-6">
