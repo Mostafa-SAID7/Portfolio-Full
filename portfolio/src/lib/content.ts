@@ -18,6 +18,8 @@ import type { SkillIcon } from "@/data/skills";
 // SSR: 2 s max, so a slow API never holds back the document (the browser asks
 // again after hydration). Browser: long enough for the API's own cold start.
 const FETCH_TIMEOUT_MS = typeof window === "undefined" ? 2_000 : 15_000;
+// The sitemap is read by crawlers, which can wait for the API to wake up.
+const CRAWLER_TIMEOUT_MS = 20_000;
 const STALE_TIME_MS = 5 * 60 * 1_000; // 5 min — matches router.tsx defaultOptions
 
 interface ApiMetric {
@@ -113,11 +115,11 @@ interface CacheEntry<T> {
 const contentMemoryCache = new Map<string, CacheEntry<unknown>>();
 const CACHE_TTL_MS = 60_000;
 
-async function fetchFromApi<T>(url: string): Promise<T[]> {
+async function fetchFromApi<T>(url: string, timeoutMs: number): Promise<T[]> {
   try {
     const response = await fetch(url, {
       headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) throw new Error(`API returned ${response.status}`);
     const data: unknown = await response.json();
@@ -131,7 +133,7 @@ async function fetchFromApi<T>(url: string): Promise<T[]> {
 }
 
 /** A list from the public API. Rejects when there is no answer and no cached copy. */
-async function getList<T>(path: string): Promise<T[]> {
+async function getList<T>(path: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<T[]> {
   const url = `${apiOrigin()}/api/v1/public/${path}`;
   const cached = contentMemoryCache.get(url) as CacheEntry<T[]> | undefined;
   const now = Date.now();
@@ -143,12 +145,12 @@ async function getList<T>(path: string): Promise<T[]> {
     }
     // If stale, return stale data immediately and revalidate in background
     // (SWR). A failed refresh is already logged and keeps the last good copy.
-    void fetchFromApi<T>(url).catch(() => undefined);
+    void fetchFromApi<T>(url, timeoutMs).catch(() => undefined);
     return cached.data;
   }
 
   // Cold cache: fetch and await
-  return fetchFromApi<T>(url);
+  return fetchFromApi<T>(url, timeoutMs);
 }
 
 /** The Arabic side of a project; blank fields are left out so callers can fall back. */
@@ -204,6 +206,12 @@ function toPortfolioProject(dto: ApiProject): Project {
 
 export async function fetchPortfolioProjects(): Promise<Project[]> {
   const data = await getList<ApiProject>("projects");
+  return data.filter(Boolean).map(toPortfolioProject);
+}
+
+/** The same list for `/sitemap.xml`, waiting through an API cold start. */
+export async function fetchProjectsForSitemap(): Promise<Project[]> {
+  const data = await getList<ApiProject>("projects", CRAWLER_TIMEOUT_MS);
   return data.filter(Boolean).map(toPortfolioProject);
 }
 

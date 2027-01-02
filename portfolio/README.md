@@ -46,10 +46,10 @@ When the API is **down, slow or erroring**:
 - **Project detail pages 404.** The detail loader looks the id up in the API
   list only; an unknown id or an unreachable API throws `notFound()` and the
   route's not-found screen renders. There is no bundled lookup fallback.
-- **The sitemap drops project URLs.** `/sitemap.xml` then contains only the
-  static routes (`/`, `/about`, `/skills`, `/experience`, `/projects`,
-  `/contact`) — no `/projects/<id>` detail URLs, so deleted content never
-  re-enters the crawl graph.
+- **The sitemap answers 503.** `/sitemap.xml` waits up to 20 s for the API to
+  wake up, then returns `503` with `Retry-After`. Crawlers keep the last
+  sitemap they read. It never lists bundled ids, and never a shorter list that
+  would tell Google the projects are gone.
 
 `src/data/` is **legacy/sample data only**: it holds TypeScript types
 (`Project`, `CredentialItem`, `SkillIcon`…), static configuration
@@ -89,8 +89,8 @@ SSR (`fetch()` in Node) needs an absolute API origin, resolved in
    (404), never a bundled case study.
 5. **Skills / Experience** (`/skills`, `/experience`): skill groups and
    credentials render empty — no bundled entries.
-6. **Sitemap** (`/sitemap.xml`): contains only the static routes — assert
-   there are **no** `/projects/<id>` URLs and nothing matching bundled ids.
+6. **Sitemap** (`/sitemap.xml`): answers `503` with `Retry-After`, never a list
+   without the projects and never bundled ids.
 7. Restart the API → hard-refresh: content returns from the API (no reload of
    bundled data at any point).
 
