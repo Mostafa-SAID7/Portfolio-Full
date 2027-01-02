@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { fetchPortfolioProjects } from "@/lib/content";
+import { fetchProjectsForSitemap } from "@/lib/content";
 import { languageAlternates, localizedUrl } from "@/lib/seo";
 
 /** Tiny non-cryptographic hash (FNV-1a) used only for ETag generation. */
@@ -24,11 +24,22 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async ({ request }) => {
         // Mirror the live portfolio: same API list the UI renders, so
-        // dashboard deletes drop out of the sitemap too. When the API is
-        // unreachable we emit only the static routes, uncached, so the next
-        // crawl gets the full list again. Never fall back to bundled data,
-        // whose stale URLs would resurrect deleted content for crawlers.
-        const projects = await fetchPortfolioProjects().catch(() => null);
+        // dashboard deletes drop out of the sitemap too. Without that list we
+        // answer 503: crawlers keep the last sitemap they read and come back.
+        // A 200 with only the static routes told Google that every project was
+        // gone. Never fall back to bundled data, whose stale URLs would
+        // resurrect deleted content for crawlers.
+        const projects = await fetchProjectsForSitemap().catch(() => null);
+        if (!projects) {
+          return new Response("The project list is not available right now.", {
+            status: 503,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "no-store",
+              "Retry-After": "600",
+            },
+          });
+        }
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/about", changefreq: "monthly", priority: "0.8" },
@@ -36,7 +47,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/experience", changefreq: "monthly", priority: "0.8" },
           { path: "/projects", changefreq: "weekly", priority: "0.9" },
           { path: "/contact", changefreq: "yearly", priority: "0.7" },
-          ...(projects ?? []).map((p) => ({
+          ...projects.map((p) => ({
             path: `/projects/${p.id}`,
             changefreq: "monthly" as const,
             priority: "0.6",
@@ -74,9 +85,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const etag = `W/"${xml.length.toString(16)}-${hash(xml).toString(16)}"`;
         const headers = {
           "Content-Type": "application/xml",
-          "Cache-Control": projects
-            ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
-            : "no-store",
+          "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
           ETag: etag,
         };
 
