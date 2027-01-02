@@ -6,7 +6,7 @@ import { CtaLink } from "@/components/ui/CtaLink";
 import { CtaBand } from "@/components/ui/CtaBand";
 import { ExperiencePreview } from "@/components/sections/home/ExperiencePreview";
 import { portfolioCredentialsQuery } from "@/lib/content";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicSeo, pageSeo, pageTitle } from "@/lib/seo";
 import { useI18n } from "@/lib/i18n";
 
 const DESCRIPTION =
@@ -16,8 +16,14 @@ export const Route = createFileRoute("/experience")({
   // Prefetch, not ensure: when the API is down the page still renders and the
   // browser retries, instead of the whole route failing.
   loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(portfolioCredentialsQuery),
-  head: () =>
-    pageSeo({ title: pageTitle("Experience"), description: DESCRIPTION, path: "/experience" }),
+  head: ({ match }) =>
+    pageSeo({
+      title: pageTitle("Experience"),
+      description: DESCRIPTION,
+      path: "/experience",
+      lang: match.search.lang,
+      ar: arabicSeo("experience.page.title", "experience.page.desc"),
+    }),
   pendingComponent: PageSkeleton,
   component: ExperiencePage,
 });

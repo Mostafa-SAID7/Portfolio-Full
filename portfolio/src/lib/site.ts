@@ -48,6 +48,7 @@ export const SITE = {
   name: "Mostafa Samir",
   role: "Senior Full Stack Engineer",
   titleSuffix: "Mostafa Samir | Senior Full Stack Engineer",
+  titleSuffixAr: "مصطفى سمير | مهندس متكامل أول",
   /** Absolute origin, no trailing slash. Override with VITE_SITE_URL if needed. */
   url:
     (import.meta.env["VITE_SITE_URL"] as string | undefined)?.replace(/\/$/, "") ??

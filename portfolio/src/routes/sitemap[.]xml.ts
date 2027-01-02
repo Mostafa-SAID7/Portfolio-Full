@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { fetchPortfolioProjects } from "@/lib/content";
-import { SITE } from "@/lib/site";
+import { languageAlternates, localizedUrl } from "@/lib/seo";
 
 /** Tiny non-cryptographic hash (FNV-1a) used only for ETag generation. */
 function hash(input: string): number {
@@ -23,7 +23,6 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const baseUrl = SITE.url || new URL(request.url).origin;
         // Mirror the live portfolio: same API list the UI renders, so
         // dashboard deletes drop out of the sitemap too. When the API is
         // unreachable we emit only the static routes, uncached, so the next
@@ -44,10 +43,17 @@ export const Route = createFileRoute("/sitemap.xml")({
           })),
         ];
 
-        const urls = entries.map((e) =>
+        // Each language is its own URL, and each one lists both of them.
+        const pages = entries.flatMap((e) =>
+          (["en", "ar"] as const).map((lang) => ({ ...e, loc: localizedUrl(e.path, lang) })),
+        );
+        const urls = pages.map((e) =>
           [
             `  <url>`,
-            `    <loc>${baseUrl}${e.path}</loc>`,
+            `    <loc>${e.loc}</loc>`,
+            ...languageAlternates(e.path).map(
+              (a) => `    <xhtml:link rel="alternate" hreflang="${a.hrefLang}" href="${a.href}"/>`,
+            ),
             e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
             e.priority ? `    <priority>${e.priority}</priority>` : null,
             `  </url>`,
@@ -58,7 +64,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         const xml = [
           `<?xml version="1.0" encoding="UTF-8"?>`,
-          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`,
           ...urls,
           `</urlset>`,
         ].join("\n");

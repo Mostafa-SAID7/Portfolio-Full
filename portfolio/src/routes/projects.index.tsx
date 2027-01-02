@@ -4,7 +4,7 @@ import { ProjectsExplorer } from "@/components/projects/explorer/ProjectsExplore
 import { PageSkeleton } from "@/components/ui/Skeletons";
 import { validateProjectsSearch } from "@/hooks/useProjectsExplorer";
 import { portfolioProjectsQuery, portfolioCategoriesQuery } from "@/lib/content";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicSeo, pageSeo, pageTitle } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
 const PROJECTS_DESCRIPTION =
@@ -28,11 +28,13 @@ export const Route = createFileRoute("/projects/")({
       queryClient.prefetchQuery(portfolioProjectsQuery),
       queryClient.prefetchQuery(portfolioCategoriesQuery),
     ]),
-  head: () =>
+  head: ({ match }) =>
     pageSeo({
       title: pageTitle("All Projects"),
       description: PROJECTS_DESCRIPTION,
       path: "/projects",
+      lang: match.search.lang,
+      ar: arabicSeo("projects.index.title", "projects.index.desc"),
       jsonLd: [
         {
           "@context": "https://schema.org",

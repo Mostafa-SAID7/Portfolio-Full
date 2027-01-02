@@ -5,7 +5,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { LottieAside } from "@/components/ui/LottieAside";
 import { CtaLink, CtaRow } from "@/components/ui/CtaLink";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicSeo, pageSeo, pageTitle } from "@/lib/seo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useI18n } from "@/lib/i18n";
 
@@ -25,7 +25,14 @@ const DESCRIPTION =
   "Senior Full Stack Engineer with 4+ years of experience specializing in high-performance .NET 8 Microservices & Next.js marketplaces.";
 
 export const Route = createFileRoute("/about")({
-  head: () => pageSeo({ title: pageTitle("About"), description: DESCRIPTION, path: "/about" }),
+  head: ({ match }) =>
+    pageSeo({
+      title: pageTitle("About"),
+      description: DESCRIPTION,
+      path: "/about",
+      lang: match.search.lang,
+      ar: arabicSeo("nav.about", "about.page.desc"),
+    }),
   pendingComponent: PageSkeleton,
   component: AboutPage,
 });

@@ -23,6 +23,7 @@ import {
   useI18n,
   type Lang,
 } from "@/lib/i18n";
+import { SITE } from "@/lib/site";
 import { MotionProvider } from "@/lib/motion-provider";
 import { useSmoothScroll } from "@/lib/smooth-scroll";
 import { PageSkeleton } from "@/components/ui/Skeletons";
@@ -164,7 +165,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Mostafa Samir — Senior Full Stack Engineer",
-          url: "/",
+          url: SITE.url,
           author: { "@type": "Person", name: "Mostafa Samir" },
         }),
       },

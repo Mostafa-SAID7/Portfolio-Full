@@ -19,7 +19,7 @@ import { RelatedProjects } from "@/components/projects/detail/RelatedProjects";
 import { ProjectPager } from "@/components/projects/detail/ProjectPager";
 import { useI18n } from "@/lib/i18n";
 import { useLocalizedContent } from "@/lib/localize";
-import { pageSeo, pageTitle } from "@/lib/seo";
+import { arabicTitle, pageSeo, pageTitle } from "@/lib/seo";
 import { SITE, absoluteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/projects/$id")({
@@ -53,6 +53,12 @@ export const Route = createFileRoute("/projects/$id")({
       description,
       path,
       type: "article",
+      image: project.image,
+      lang: match.search.lang,
+      ar: {
+        title: arabicTitle(project.ar?.title || project.title),
+        description: project.ar?.description || description,
+      },
       jsonLd: [
         {
           "@context": "https://schema.org",

@@ -5,6 +5,7 @@ import { Hero } from "@/components/sections/Hero";
 import { Projects } from "@/components/sections/Projects";
 import { CredentialsCarouselLazy } from "@/components/credentials/CredentialsCarouselLazy";
 import { LazyIsland } from "@/components/ui/LazyIsland";
+import { translate } from "@/lib/i18n";
 import { pageSeo } from "@/lib/seo";
 import { SITE, absoluteUrl } from "@/lib/site";
 import {
@@ -45,11 +46,13 @@ export const Route = createFileRoute("/")({
       queryClient.prefetchQuery(portfolioSkillGroupsQuery),
       queryClient.prefetchQuery(portfolioCredentialsQuery),
     ]),
-  head: () => {
+  head: ({ match }) => {
     const seo = pageSeo({
       title: `${SITE.name} | ${SITE.role}`,
       description: DESCRIPTION,
       path: "/",
+      lang: match.search.lang,
+      ar: { title: SITE.titleSuffixAr, description: translate("ar", "hero.subtitle") },
       jsonLd: [
         {
           "@context": "https://schema.org",
