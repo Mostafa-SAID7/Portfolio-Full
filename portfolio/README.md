@@ -46,7 +46,8 @@ When the API is **down, slow or erroring**:
 - **Project detail pages 404.** The detail loader looks the id up in the API
   list only; an unknown id or an unreachable API throws `notFound()` and the
   route's not-found screen renders. There is no bundled lookup fallback.
-- **The sitemap answers 503.** `/sitemap.xml` waits up to 20 s for the API to
+- **The sitemap answers 503.** A server that still remembers the last full list
+  keeps serving it. Otherwise `/sitemap.xml` waits up to 20 s for the API to
   wake up, then returns `503` with `Retry-After`. Crawlers keep the last
   sitemap they read. It never lists bundled ids, and never a shorter list that
   would tell Google the projects are gone.
@@ -89,7 +90,8 @@ SSR (`fetch()` in Node) needs an absolute API origin, resolved in
    (404), never a bundled case study.
 5. **Skills / Experience** (`/skills`, `/experience`): skill groups and
    credentials render empty — no bundled entries.
-6. **Sitemap** (`/sitemap.xml`): answers `503` with `Retry-After`, never a list
+6. **Sitemap** (`/sitemap.xml`): restart the frontend after stopping the API, so
+   its remembered list is empty. It then answers `503` with `Retry-After`, never a list
    without the projects and never bundled ids.
 7. Restart the API → hard-refresh: content returns from the API (no reload of
    bundled data at any point).
